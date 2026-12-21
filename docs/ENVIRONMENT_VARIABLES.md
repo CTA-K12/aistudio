@@ -62,6 +62,8 @@ This document provides a comprehensive guide to all environment variables requir
 |----------|-------------|---------|----------|
 | `OPENAI_API_KEY` | OpenAI API key for GPT models | `sk-...` | ❌ (fallback) |
 | `ANTHROPIC_API_KEY` | Anthropic API key for Claude without Bedrock (provider `anthropic`) | `sk-ant-...` | ❌ (fallback) |
+| `AI_PROVIDERS` | Optional allow-list of AI providers (unset = all). Others are hidden in the model admin and refused at runtime. See `docs/guides/google-auth.md` | `anthropic,openai,google` | ❌ |
+| `GOOGLE_VERTEX_AUTH` | `adc`: Gemini on Vertex AI with a service-account key file (`GOOGLE_APPLICATION_CREDENTIALS`) instead of AWS WIF | `adc` | ❌ |
 | `GOOGLE_API_KEY` | Google AI API key for Gemini models | Your Google AI key | ❌ (fallback) |
 | `BEDROCK_ACCESS_KEY_ID` | AWS access key for Bedrock | AWS access key | ❌ (fallback) |
 | `BEDROCK_SECRET_ACCESS_KEY` | AWS secret key for Bedrock | AWS secret key | ❌ (fallback) |

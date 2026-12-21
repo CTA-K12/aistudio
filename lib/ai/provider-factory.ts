@@ -3,6 +3,7 @@ import { createAzure } from '@ai-sdk/azure';
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { Settings } from '@/lib/settings-manager';
 import { createGoogleModelProvider } from '@/lib/ai/google-provider';
+import { isProviderEnabled } from '@/lib/ai/enabled-providers';
 import { createAnthropicModelProvider } from '@/lib/ai/anthropic-provider';
 import { createBedrockOpenAIModel, isBedrockOpenAIModel } from '@/lib/ai/bedrock-openai';
 import { getBedrockCredentialProvider } from '@/lib/ai/bedrock-credentials';
@@ -37,6 +38,13 @@ export async function createProviderModel(provider: string, modelId: string): Pr
 
   // Ensure provider is lowercase for comparison
   const normalizedProvider = provider.toLowerCase();
+
+  if (!isProviderEnabled(normalizedProvider)) {
+    log.error('Provider is not enabled in this deployment', { provider: normalizedProvider, modelId });
+    throw ErrorFactories.sysConfigurationError(
+      `AI provider "${normalizedProvider}" is not enabled in this deployment (AI_PROVIDERS)`
+    );
+  }
 
   switch (normalizedProvider) {
     case 'openai':

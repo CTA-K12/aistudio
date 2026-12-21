@@ -88,6 +88,29 @@ The `anthropic` provider shares the Bedrock Claude adapter's model table
 in routing and provider fallback, and can receive PDF attachments the same way
 Bedrock Claude does. See `lib/streaming/provider-adapters/anthropic-adapter.ts`.
 
+## Only the providers you use (`AI_PROVIDERS`)
+
+Upstream treats Amazon Bedrock as always available. A deployment without AWS
+should list the providers it really uses:
+
+```bash
+AI_PROVIDERS=anthropic,openai,google
+```
+
+Unset keeps upstream's behavior (every provider). When set
+(`lib/ai/enabled-providers.ts`):
+
+- **Admin → AI Models** offers only these providers, and hides model rows
+  for any other provider (they could never run here).
+- Routing skips other providers, and the provider factory refuses them with
+  a configuration error, so a leftover Bedrock row fails loudly instead of
+  quietly trying AWS.
+
+`scripts/db/mesd-model-catalog.sql` (`bun run db:mesd-models`) adds the
+Claude models through Anthropic and switches off or deletes rows this
+deployment cannot reach. Re-run it after `bun run db:seed` or a `git push`,
+whose E2E hook re-seeds the local model table with upstream's list.
+
 ## Gemini on Vertex AI (no AWS)
 
 Upstream reaches Vertex AI through AWS workload identity federation, which only

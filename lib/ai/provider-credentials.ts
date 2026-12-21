@@ -2,6 +2,7 @@ import { Settings } from "@/lib/settings-manager"
 import { createLogger } from "@/lib/logger"
 import { isGoogleConfigured } from "@/lib/ai/google-provider"
 import { isAnthropicConfigured } from "@/lib/ai/anthropic-provider"
+import { isProviderEnabled } from "@/lib/ai/enabled-providers"
 
 const log = createLogger({ module: "provider-credentials" })
 
@@ -17,8 +18,14 @@ const ALL_CHAT_PROVIDERS = ["openai", "google", "amazon-bedrock", "anthropic", "
  *
  * Fails open — a probe failure must not take chat down, so every provider is
  * treated as configured and a missing key surfaces at stream time as before.
+ * Either way, providers left out of `AI_PROVIDERS` are dropped.
  */
 export async function getConfiguredChatProviders(): Promise<Set<string>> {
+  const configured = await probeConfiguredChatProviders()
+  return new Set([...configured].filter((provider) => isProviderEnabled(provider)))
+}
+
+async function probeConfiguredChatProviders(): Promise<Set<string>> {
   try {
     const [openAiKey, googleConfigured, anthropicConfigured, azure, latimerKey] = await Promise.all([
       Settings.getOpenAI(),

@@ -9,6 +9,7 @@ import {
   IconBrain,
 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
+import { PROVIDER_OPTIONS } from "../_lib/provider-options"
 
 type ProviderVariant = "default" | "openai" | "bedrock" | "anthropic" | "google" | "azure"
 
@@ -88,14 +89,8 @@ export function ProviderBadge({ provider, showIcon = true, className }: Provider
   )
 }
 
-// Provider options for select dropdowns
-export const PROVIDER_OPTIONS = [
-  { value: "openai", label: "OpenAI" },
-  { value: "azure", label: "Azure OpenAI" },
-  { value: "amazon-bedrock", label: "Amazon Bedrock" },
-  { value: "anthropic", label: "Anthropic" },
-  { value: "google", label: "Google AI" },
-  { value: "google-vertex", label: "Google Vertex AI" },
-] as const
+// Provider options for select dropdowns live in a plain module so the server
+// page can filter them by AI_PROVIDERS; re-exported here for existing imports.
+export { PROVIDER_OPTIONS }
 
 export type ProviderValue = (typeof PROVIDER_OPTIONS)[number]["value"]

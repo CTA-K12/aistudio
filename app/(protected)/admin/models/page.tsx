@@ -3,6 +3,8 @@ import { Suspense } from "react"
 import { requireRole } from "@/lib/auth/role-helpers"
 import { getAIModels } from "@/lib/db/drizzle"
 import { ModelsPageClient } from "./_components"
+import { enabledProviderOptions } from "./_lib/provider-options"
+import { isProviderEnabled } from "@/lib/ai/enabled-providers"
 import { StatsCardsSkeleton } from "./_components/stats-cards"
 import { PageBranding } from "@/components/ui/page-branding"
 import type { SelectAiModel } from "@/types/db-types"
@@ -12,8 +14,11 @@ export const metadata = adminPageMetadata("/admin/models")
 export default async function ModelsPage() {
   await requireRole("administrator")
 
-  // Fetch AI models from the database
-  const models = await getAIModels()
+  // Fetch AI models from the database. Rows for providers this deployment
+  // does not enable (AI_PROVIDERS) are hidden: they can never run here.
+  const models = ((await getAIModels()) as SelectAiModel[] | null)?.filter((model) =>
+    isProviderEnabled(model.provider)
+  )
 
   return (
     <Suspense
@@ -28,7 +33,10 @@ export default async function ModelsPage() {
         </div>
       }
     >
-      <ModelsPageClient initialModels={(models as SelectAiModel[]) || []} />
+      <ModelsPageClient
+        initialModels={models ?? []}
+        providerOptions={enabledProviderOptions()}
+      />
     </Suspense>
   )
 } 

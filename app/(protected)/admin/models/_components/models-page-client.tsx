@@ -16,6 +16,7 @@ import { ModelReplacementDialog } from "@/components/features/model-replacement-
 import { StatsCards, StatsCardsSkeleton, type ModelStats } from "./stats-cards"
 import { JsonImportDialog } from "./json-import-dialog"
 import { ModelFilters, type ModelFiltersState } from "./model-filters"
+import type { ProviderOption } from "../_lib/provider-options"
 import { ModelsDataTable, type ModelTableRow } from "./models-data-table"
 import { ModelDetailModal, type ModelFormData } from "./model-detail-modal"
 
@@ -23,6 +24,8 @@ import type { SelectAiModel } from "@/types/db-types"
 
 interface ModelsPageClientProps {
   initialModels: SelectAiModel[]
+  /** Providers this deployment enables (AI_PROVIDERS), for the dropdowns. */
+  providerOptions: readonly ProviderOption[]
 }
 
 type SetModels = Dispatch<SetStateAction<SelectAiModel[]>>
@@ -466,7 +469,7 @@ function useModelSave(setModels: SetModels, isNewModel: boolean) {
   return handleSaveModel
 }
 
-export function ModelsPageClient({ initialModels }: ModelsPageClientProps) {
+export function ModelsPageClient({ initialModels, providerOptions }: ModelsPageClientProps) {
   // State
   const [models, setModels] = useState<SelectAiModel[]>(initialModels)
   const [loading, setLoading] = useState(false)
@@ -603,7 +606,7 @@ export function ModelsPageClient({ initialModels }: ModelsPageClientProps) {
       )}
 
       {/* Filters */}
-      <ModelFilters onFiltersChange={handleFiltersChange} initialFilters={filters} />
+      <ModelFilters onFiltersChange={handleFiltersChange} initialFilters={filters} providerOptions={providerOptions} />
 
       {/* Data Table */}
       <ModelsDataTable
@@ -624,7 +627,7 @@ export function ModelsPageClient({ initialModels }: ModelsPageClientProps) {
         open={modalOpen}
         onOpenChange={setModalOpen}
         onSave={handleSaveModel}
-        onDelete={handleDeleteFromModal}
+        onDelete={handleDeleteFromModal} providerOptions={providerOptions}
       />
 
       {/* Replacement Dialog */}

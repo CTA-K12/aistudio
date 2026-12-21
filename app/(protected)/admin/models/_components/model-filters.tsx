@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { IconSearch, IconX } from "@tabler/icons-react"
 import { useDebounce } from "use-debounce"
 import { cn } from "@/lib/utils"
-import { PROVIDER_OPTIONS } from "./provider-badge"
+import type { ProviderOption } from "../_lib/provider-options"
 import { meridianPortalClassName } from "@/lib/meridian/fonts"
 
 export type ModelStatus = "all" | "active" | "inactive"
@@ -30,6 +30,7 @@ interface ModelFiltersProps {
   onFiltersChange: (filters: ModelFiltersState) => void
   initialFilters?: Partial<ModelFiltersState>
   className?: string
+  providerOptions: readonly ProviderOption[]
 }
 
 const STATUS_OPTIONS: Array<{ value: ModelStatus; label: string }> = [
@@ -48,6 +49,7 @@ export function ModelFilters({
   onFiltersChange,
   initialFilters,
   className,
+  providerOptions,
 }: ModelFiltersProps) {
   const [search, setSearch] = useState(initialFilters?.search || "")
   const [status, setStatus] = useState<ModelStatus>(initialFilters?.status || "all")
@@ -151,7 +153,7 @@ export function ModelFilters({
         </SelectTrigger>
         <SelectContent className={meridianPortalClassName}>
           <SelectItem value="all">All Providers</SelectItem>
-          {PROVIDER_OPTIONS.map((option) => (
+          {providerOptions.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
             </SelectItem>

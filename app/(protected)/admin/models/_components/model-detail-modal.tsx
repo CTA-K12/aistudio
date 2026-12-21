@@ -21,6 +21,7 @@ import {
   Separator,
 } from "./model-detail-sections"
 import { ProviderBadge } from "./provider-badge"
+import type { ProviderOption } from "../_lib/provider-options"
 import { meridianPortalClassName } from "@/lib/meridian/fonts"
 
 export type { ModelFormData } from "./model-detail-form"
@@ -32,9 +33,10 @@ interface ModelDetailModalProps {
   onOpenChange: (open: boolean) => void
   onSave: (data: ModelFormData) => Promise<void>
   onDelete?: (model: SelectAiModel) => void
+  providerOptions: readonly ProviderOption[]
 }
 
-interface ModelDetailStateOptions extends ModelDetailModalProps {
+interface ModelDetailStateOptions extends Omit<ModelDetailModalProps, "providerOptions"> {
   isNew: boolean
 }
 
@@ -158,6 +160,7 @@ export function ModelDetailModal({
   onOpenChange,
   onSave,
   onDelete,
+  providerOptions,
 }: ModelDetailModalProps) {
   const state = useModelDetailState({
     isNew,
@@ -217,6 +220,7 @@ data-slot="dialog-content"
                 firstInputRef={state.firstInputRef}
                 formData={state.formData}
                 model={model}
+                providerOptions={providerOptions}
                 updateField={state.updateField}
               />
               <div className="space-y-6">

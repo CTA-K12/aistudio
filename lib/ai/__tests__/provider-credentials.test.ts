@@ -23,6 +23,7 @@ import { getConfiguredChatProviders } from "../provider-credentials"
 
 describe("getConfiguredChatProviders", () => {
   beforeEach(() => {
+    delete process.env.AI_PROVIDERS
     jest.clearAllMocks()
     mockGetOpenAI.mockResolvedValue(null)
     mockGetGoogleAI.mockResolvedValue(null)
@@ -87,5 +88,29 @@ describe("getConfiguredChatProviders", () => {
     mockGetOpenAI.mockRejectedValue(new Error("settings unavailable"))
     const configured = await getConfiguredChatProviders()
     expect(configured).toEqual(new Set(["openai", "google", "amazon-bedrock", "anthropic", "azure", "latimer"]))
+  })
+
+  describe("with an AI_PROVIDERS allow-list", () => {
+    const original = process.env.AI_PROVIDERS
+    afterEach(() => {
+      if (original === undefined) delete process.env.AI_PROVIDERS
+      else process.env.AI_PROVIDERS = original
+    })
+
+    it("drops amazon-bedrock and every other provider not on the list", async () => {
+      process.env.AI_PROVIDERS = " Anthropic, openai ,google"
+      mockGetOpenAI.mockResolvedValue("sk-test")
+      mockGetAnthropic.mockResolvedValue("sk-ant-test")
+      mockGetLatimer.mockResolvedValue("latimer-key")
+      const configured = await getConfiguredChatProviders()
+      expect(configured).toEqual(new Set(["openai", "anthropic"]))
+    })
+
+    it("still applies the list when the probe fails open", async () => {
+      process.env.AI_PROVIDERS = "anthropic,openai,google"
+      mockGetOpenAI.mockRejectedValue(new Error("settings unavailable"))
+      const configured = await getConfiguredChatProviders()
+      expect(configured).toEqual(new Set(["openai", "google", "anthropic"]))
+    })
   })
 })

@@ -35,7 +35,7 @@ import type {
   ModelFormData,
   UpdateModelField,
 } from "./model-detail-form"
-import { PROVIDER_OPTIONS } from "./provider-badge"
+import { providerOptionsFor, type ProviderOption } from "../_lib/provider-options"
 import { meridianPortalClassName } from "@/lib/meridian/fonts"
 
 const capabilityOptions: MultiSelectOption[] = [
@@ -54,6 +54,7 @@ interface IdentityPanelProps {
   firstInputRef: RefObject<HTMLInputElement | null>
   formData: ModelFormData
   model: SelectAiModel | null
+  providerOptions: readonly ProviderOption[]
   updateField: UpdateModelField
 }
 
@@ -62,6 +63,7 @@ export function IdentityPanel({
   firstInputRef,
   formData,
   model,
+  providerOptions,
   updateField,
 }: IdentityPanelProps) {
   return (
@@ -106,7 +108,7 @@ export function IdentityPanel({
                 <SelectValue placeholder="Select a provider" />
               </SelectTrigger>
               <SelectContent className={meridianPortalClassName}>
-                {PROVIDER_OPTIONS.map((option) => (
+                {providerOptionsFor(providerOptions, formData.provider).map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
