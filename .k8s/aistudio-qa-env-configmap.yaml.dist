@@ -30,8 +30,9 @@ data:
   GOOGLE_APPLICATION_CREDENTIALS: "/var/run/secrets/aistudio/vertex-sa.json"
 
   # Input safety without AWS (docs/features/k12-content-safety.md)
+  # Safety defaults; the Admin → Settings → Content safety switches win once saved.
   SAFETY_PII_BLOCK: "true"
-  SAFETY_STUDENT_ID_PATTERN: ""        # set once MESD's student ID format is known
+  SAFETY_STUDENT_ID_PATTERN: ""        # optional: a district's own numbers (Oregon SSIDs are built in)
   SAFETY_OPENAI_MODERATION: "true"
 
   # Database: appdev-pg-test. TLS with certificate verification.

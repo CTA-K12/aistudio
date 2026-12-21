@@ -56,7 +56,28 @@ describe("findBlockingPersonalData", () => {
     expect(findBlockingPersonalData("Student 2215242 was absent.", none)).toEqual([])
   })
 
-  it("blocks student IDs only with a configured pattern", () => {
+  it("blocks a labeled Oregon SSID or student number", () => {
+    for (const text of [
+      "SSID: 1234567890 needs an IEP review",
+      "His state student ID is 1234567890.",
+      "student ID 48213 was absent",
+      "Student #482133 missed the bus",
+      "stu id: 4821330",
+    ]) {
+      expect(findBlockingPersonalData(text, none)).toContain("student-id")
+    }
+  })
+
+  it("blocks two different bare 10-digit numbers, not one", () => {
+    expect(findBlockingPersonalData("1234567890\n2345678901", none)).toContain("student-id")
+    expect(findBlockingPersonalData("Call 5035551234 for the office.", none)).not.toContain("student-id")
+    expect(findBlockingPersonalData("Order 1234567890, reorder 1234567890", none)).not.toContain(
+      "student-id",
+    )
+    expect(findBlockingPersonalData("Student IDs are issued by ODE in the fall.", none)).toEqual([])
+  })
+
+  it("adds a district pattern on top of Oregon SSIDs", () => {
     const pattern = studentIdPattern("\\bS\\d{6}\\b")
     expect(findBlockingPersonalData("Student S123456 was absent.", { studentId: pattern })).toEqual([
       "student-id",

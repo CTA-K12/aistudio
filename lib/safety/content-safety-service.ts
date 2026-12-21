@@ -2,9 +2,11 @@
  * Content safety boundary for AI inputs and outputs.
  *
  * Input runs, in order, whichever of these are on:
- *  1. the local personal-identifier gate (SAFETY_PII_BLOCK=true, fork: MESD):
+ *  1. the local personal-identifier gate (SAFETY_PII_BLOCK, fork: MESD):
  *     regex, on the server, before anything leaves;
- *  2. OpenAI moderation (SAFETY_OPENAI_MODERATION=true, fork: MESD);
+ *  2. OpenAI moderation (SAFETY_OPENAI_MODERATION, fork: MESD);
+ *  (1 and 2 are switched in Admin → Settings; the env var is the default
+ *  until an admin saves one: see safety-toggles.ts)
  *  3. Bedrock Guardrails (upstream; off without AWS).
  * Output runs Bedrock Guardrails only.
  *
@@ -22,18 +24,10 @@ import type { GuardrailsConfig, SafetyCheckResult } from "./types";
 import {
   findBlockingPersonalData,
   personalDataBlockedMessage,
+  studentIdPattern,
 } from "./local-pii-gate";
 import { moderateText } from "./openai-moderation";
-
-/** SAFETY_PII_BLOCK: stop messages with personal identifiers (fork: MESD). */
-export function localPiiGateEnabled(): boolean {
-  return process.env.SAFETY_PII_BLOCK === "true";
-}
-
-/** SAFETY_OPENAI_MODERATION: run OpenAI's moderation check (fork: MESD). */
-export function openAiModerationEnabled(): boolean {
-  return process.env.SAFETY_OPENAI_MODERATION === "true";
-}
+import { getSafetyToggles, getStudentIdPatternSetting } from "./safety-toggles";
 
 const MODERATION_BLOCKED_MESSAGE =
   "Not sent: this request was stopped by AI Studio's content safety check. " +
@@ -54,13 +48,11 @@ export class ContentSafetyService {
     this.guardrailsService = getBedrockGuardrailsService(config);
   }
 
-  /** True when any input or output check is on. */
-  isEnabled(): boolean {
-    return (
-      this.guardrailsService.isEnabled() ||
-      localPiiGateEnabled() ||
-      openAiModerationEnabled()
-    );
+  /** True when any input check is on (async: the fork's switches are settings). */
+  async isEnabled(): Promise<boolean> {
+    if (this.guardrailsService.isEnabled()) return true;
+    const toggles = await getSafetyToggles();
+    return toggles.piiGate || toggles.moderation;
   }
 
   isGuardrailsEnabled(): boolean {
@@ -80,10 +72,15 @@ export class ContentSafetyService {
       guardrailsEnabled: this.guardrailsService.isEnabled(),
     });
 
+    // Settings reads fall back to env/cache on a DB error, never throw.
+    const toggles = await getSafetyToggles();
+
     // 1. Local, before anything leaves the server. Outside the try below on
     // purpose: that one fails OPEN, and this check has no reason to fail.
-    if (localPiiGateEnabled()) {
-      const kinds = findBlockingPersonalData(content);
+    if (toggles.piiGate) {
+      const kinds = findBlockingPersonalData(content, {
+        studentId: studentIdPattern((await getStudentIdPatternSetting()) ?? undefined),
+      });
       if (kinds.length > 0) {
         this.log.warn("Input blocked: personal identifiers", { requestId, kinds });
         return {
@@ -101,7 +98,7 @@ export class ContentSafetyService {
 
     try {
       // 2. OpenAI moderation (fails open inside moderateText).
-      if (openAiModerationEnabled()) {
+      if (toggles.moderation) {
         const moderation = await moderateText(content);
         if (!moderation.allowed) {
           this.log.warn("Input blocked by moderation", {

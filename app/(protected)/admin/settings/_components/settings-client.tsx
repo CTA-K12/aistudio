@@ -21,11 +21,17 @@ import {
   ContentPlatformRolloutCard,
   type ContentRolloutEvidence,
 } from "./content-platform-rollout-card"
+import { CONTENT_SAFETY_SETTING_KEYS, ContentSafetyCard } from "./content-safety-card"
+import type { SafetyToggles } from "@/lib/safety/safety-toggle-keys"
 
 const CATEGORY_INFO: Record<string, { title: string; description: string }> = {
   ai: { title: "AI Configuration", description: "AI prompts, embeddings, and model configuration" },
   ai_providers: { title: "AI Providers", description: "API keys and configuration for AI model providers" },
   branding: { title: "Branding", description: "Organization name, logo, and brand colors" },
+  content_safety: {
+    title: "Content Safety",
+    description: "Extra settings for the personal-identifier check (the on/off switches are in the Content safety card above)",
+  },
   storage: { title: "Storage", description: "Configuration for file storage services" },
   "Content Platform": {
     title: "Content Platform",
@@ -43,6 +49,8 @@ interface SettingsClientProps {
   nexusRouterModels?: NexusRouterModelOption[]
   nexusRouterConnectors?: NexusRouterConnectorOption[]
   contentRolloutEvidence?: ContentRolloutEvidence
+  /** Fork (MESD): effective safety switches when no setting row exists yet. */
+  contentSafetyDefaults?: SafetyToggles
 }
 
 // eslint-disable-next-line max-lines-per-function -- Settings dashboard with CRUD handlers and tab rendering
@@ -52,6 +60,7 @@ export function SettingsClient({
   nexusRouterModels = [],
   nexusRouterConnectors = [],
   contentRolloutEvidence,
+  contentSafetyDefaults,
 }: SettingsClientProps) {
   const [settings, setSettings] = useState(initialSettings)
   const [isFormOpen, setIsFormOpen] = useState(false)
@@ -60,7 +69,9 @@ export function SettingsClient({
   const { toast } = useToast()
 
   // Group settings by category
+  // The safety switches are edited in their card, not the table.
   const settingsByCategory = settings.reduce((acc, setting) => {
+    if (CONTENT_SAFETY_SETTING_KEYS.includes(setting.key)) return acc
     const category = setting.category || 'uncategorized'
     if (!acc[category]) {
       acc[category] = []
@@ -222,6 +233,13 @@ export function SettingsClient({
         models={nexusRouterModels}
         connectors={nexusRouterConnectors}
       />
+      {contentSafetyDefaults ? (
+        <ContentSafetyCard
+          settings={settings}
+          defaults={contentSafetyDefaults}
+          onSave={handleSave}
+        />
+      ) : null}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">

@@ -40,9 +40,8 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
   to the conversation's latest answer, so the buttons show there only on the
   last answer; answers loaded from history are matched exactly.
 - [ ] Admin → Activity Dashboard (upstream) lets admins open any Nexus
-  conversation and read every message in full, with the user's name. That is
-  broader than the preview-only rule chosen for Routing Review; decide whether
-  to restrict it.
+  conversation and read every message in full, with the user's name. Decided
+  2026-12-21: leave as is for now; revisit after using it a while.
 - [ ] Web fetch can't read www.multnomahesd.org: the site sits behind a
   Cloudflare bot challenge (`cf-mitigated: challenge`, HTTP 403 for any
   non-browser client). Ask the web team for a Cloudflare skip rule for AI
@@ -64,8 +63,14 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
 - [x] Input safety without AWS: local personal-identifier gate, then OpenAI
   moderation (`SAFETY_PII_BLOCK`, `SAFETY_OPENAI_MODERATION`; see
   `docs/features/k12-content-safety.md`).
-- [ ] MESD student ID format(s) for `SAFETY_STUDENT_ID_PATTERN`: district
-  SIS numbers, Oregon SSID? Until set, student IDs aren't caught.
+- [x] Admin on/off switches for both checks: Admin → Settings → Content
+  safety (the env vars are the default until an admin saves a switch).
+- [x] Student IDs: MESD uses Oregon SSIDs (10 digits). Caught when labeled
+  ("SSID: …", "student ID …", 5–10 digits) or as two or more different bare
+  10-digit numbers. A district's own format can be added as
+  `SAFETY_STUDENT_ID_PATTERN` (a setting under Content Safety, or the env var).
+- [ ] Confirm the SSID format with ODE's Consolidated Collections guide (it was
+  taken from Infinite Campus's Oregon documentation).
 - [ ] Try the safety gate in Nexus: an SSN, "DOB: 4/12/2014", two parent
   phone numbers should each be stopped with a notice; one email shouldn't.
 - [ ] Moderation adds about a second to each new message. If that's

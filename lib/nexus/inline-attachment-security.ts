@@ -15,7 +15,7 @@ interface MessageLike {
 }
 
 interface InlineAttachmentSafetyProcessor {
-  isEnabled(): boolean;
+  isEnabled(): boolean | Promise<boolean>;
   processInput(content: string, sessionId: string): Promise<ContentSafetyResult>;
 }
 
@@ -316,7 +316,7 @@ export async function scanCanonicalInlineAttachments(input: {
   const locations = inlineLocations(input.messages);
   if (
     locations.length === 0 ||
-    !input.safetyProcessor.isEnabled()
+    !(await input.safetyProcessor.isEnabled())
   ) {
     return {
       messages: input.messages,

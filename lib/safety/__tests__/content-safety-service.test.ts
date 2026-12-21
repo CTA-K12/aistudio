@@ -17,8 +17,19 @@ jest.mock("../openai-moderation", () => ({
   moderateText: (...args: unknown[]) => moderateText(...args),
 }));
 
+// The switches are settings rows with env fallback; here, env only.
+const studentIdPatternSetting = jest.fn(async (): Promise<string | null> => null);
+jest.mock("../safety-toggles", () => ({
+  getSafetyToggles: async () => ({
+    piiGate: process.env.SAFETY_PII_BLOCK === "true",
+    moderation: process.env.SAFETY_OPENAI_MODERATION === "true",
+  }),
+  getStudentIdPatternSetting: () => studentIdPatternSetting(),
+}));
+
 import { ContentSafetyService } from "../content-safety-service";
 
+// eslint-disable-next-line max-lines-per-function -- one suite: upstream guardrail cases plus the fork's gate cases
 describe("ContentSafetyService", () => {
   let service: ContentSafetyService;
 
@@ -125,13 +136,36 @@ describe("ContentSafetyService", () => {
       }
     });
 
-    it("is enabled by either check without Bedrock", () => {
+    it("is enabled by either check without Bedrock", async () => {
       guardrailsService.isEnabled.mockReturnValue(false);
       delete process.env.SAFETY_PII_BLOCK;
       delete process.env.SAFETY_OPENAI_MODERATION;
-      expect(service.isEnabled()).toBe(false);
+      await expect(service.isEnabled()).resolves.toBe(false);
       process.env.SAFETY_PII_BLOCK = "true";
-      expect(service.isEnabled()).toBe(true);
+      await expect(service.isEnabled()).resolves.toBe(true);
+      delete process.env.SAFETY_PII_BLOCK;
+      process.env.SAFETY_OPENAI_MODERATION = "true";
+      await expect(service.isEnabled()).resolves.toBe(true);
+    });
+
+    it("stops an Oregon SSID, and a district number from the pattern setting", async () => {
+      process.env.SAFETY_PII_BLOCK = "true";
+      const ssid = await service.processInput("SSID: 1234567890 needs a plan", "s");
+      expect(ssid.allowed).toBe(false);
+      expect(ssid.blockedMessage).toContain("student ID");
+
+      studentIdPatternSetting.mockResolvedValueOnce("\\bMESD-\\d{6}\\b");
+      const local = await service.processInput("see MESD-482133", "s");
+      expect(local.allowed).toBe(false);
+    });
+
+    it("skips both checks when an admin turns them off", async () => {
+      process.env.SAFETY_PII_BLOCK = "false";
+      process.env.SAFETY_OPENAI_MODERATION = "false";
+      guardrailsService.isEnabled.mockReturnValue(false);
+      const result = await service.processInput("SSN 123-45-6789", "s");
+      expect(result.allowed).toBe(true);
+      expect(moderateText).not.toHaveBeenCalled();
     });
 
     it("stops an identifier locally before moderation or Bedrock see it", async () => {

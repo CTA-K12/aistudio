@@ -12,6 +12,7 @@ import { hasCapability } from "@/lib/ai/capability-utils"
 import { inferFamily } from "@/lib/nexus/model-router/router"
 import { getRepositoryMigrationDashboard } from "@/lib/repositories/content-platform/migration-control-service"
 import { evaluateRepositoryCutoverEvidence } from "@/lib/repositories/content-platform/rollout-control"
+import { getSafetyToggles } from "@/lib/safety/safety-toggles"
 
 export const metadata = adminPageMetadata("/admin/settings")
 
@@ -19,7 +20,7 @@ export default async function SettingsPage() {
   await requireRole("administrator")
 
   // Fetch settings, routing options, and current logo URL in parallel.
-  const [settingsResult, logoResult, models, connectors, migrationDashboard] = await Promise.all([
+  const [settingsResult, logoResult, models, connectors, migrationDashboard, safetyDefaults] = await Promise.all([
     getSettingsAction(),
     getBrandingLogoUrlAction(),
     getNexusEnabledModels(),
@@ -28,6 +29,7 @@ export default async function SettingsPage() {
       "getNexusRouterAdminConnectors"
     ),
     getRepositoryMigrationDashboard(),
+    getSafetyToggles(),
   ])
   const settings = settingsResult.isSuccess ? settingsResult.data : []
   const currentLogoUrl = (logoResult.isSuccess && logoResult.data) ? logoResult.data : "/logo.png"
@@ -58,6 +60,7 @@ export default async function SettingsPage() {
               || hasCapability(model.capabilities, "grounding"),
           }))}
           nexusRouterConnectors={connectors}
+          contentSafetyDefaults={safetyDefaults}
           contentRolloutEvidence={{
             blockers: [
               ...new Set([

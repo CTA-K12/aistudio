@@ -435,12 +435,12 @@ function checkCircuitBreaker(
 /**
  * Check if content safety should be applied for input
  */
-function shouldCheckInputSafety(
+async function shouldCheckInputSafety(
   request: StreamRequest,
   contentSafetyService: ReturnType<typeof getContentSafetyService>
-): boolean {
+): Promise<boolean> {
   const safetyEnabled = request.contentSafety?.enabled !== false;
-  return safetyEnabled && !request.contentSafety?.skipInputCheck && contentSafetyService.isEnabled();
+  return safetyEnabled && !request.contentSafety?.skipInputCheck && await contentSafetyService.isEnabled();
 }
 
 /**
@@ -452,7 +452,8 @@ function shouldCheckOutputSafety(
   hasText: boolean
 ): boolean {
   const safetyEnabled = request.contentSafety?.enabled !== false;
-  return safetyEnabled && !request.contentSafety?.skipOutputCheck && contentSafetyService.isEnabled() && hasText;
+  // Output is screened by Bedrock Guardrails only.
+  return safetyEnabled && !request.contentSafety?.skipOutputCheck && contentSafetyService.isGuardrailsEnabled() && hasText;
 }
 
 /**
@@ -536,7 +537,7 @@ async function prepareStreamInput(options: {
 }) {
   const { request, contentSafetyService, log, requestId } = options;
   let messages = validateAndCopyMessages(request, log);
-  if (shouldCheckInputSafety(request, contentSafetyService)) {
+  if (await shouldCheckInputSafety(request, contentSafetyService)) {
     const safetyCheck = await checkInputContentSafety({
       messages,
       request,

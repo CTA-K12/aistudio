@@ -82,13 +82,15 @@ const SAFETY_SLICE_CHARS = 20_000;
 export function pdfContentSafetyCheck(
   sessionId: string,
   deps: {
-    safety?: Pick<ReturnType<typeof getContentSafetyService>, "isEnabled" | "processInput">;
+    safety?: Pick<ReturnType<typeof getContentSafetyService>, "processInput"> & {
+      isEnabled(): boolean | Promise<boolean>;
+    };
     loadText?: (itemVersionId: string) => Promise<string>;
   } = {}
 ): (source: NexusAttachmentImageSource) => Promise<boolean> {
   return async (source) => {
     const safety = deps.safety ?? getContentSafetyService();
-    if (!safety.isEnabled()) return true;
+    if (!(await safety.isEnabled())) return true;
     const text = await (deps.loadText ?? loadItemVersionText)(source.itemVersionId);
     // Nothing the guardrail can read (no text layer and no OCR output): the
     // pages the model would see were never screened, so do not attach. The

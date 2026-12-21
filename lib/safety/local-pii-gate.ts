@@ -7,9 +7,12 @@
  *
  * What it blocks, and why these thresholds:
  *  - A Social Security number: one is enough.
- *  - A student ID: one is enough. Off until a pattern is configured
- *    (SAFETY_STUDENT_ID_PATTERN): the shared pattern file's student number is
- *    Peninsula's format, not MESD's or its districts'.
+ *  - A student ID. Oregon's state ID (SSID) is a 10-digit number. A labeled
+ *    one ("SSID: 1234567890", "student ID 48213") is enough; unlabeled, two or
+ *    more different 10-digit numbers count (a roster column). One bare 10-digit
+ *    number is allowed: it is as likely a phone number written without
+ *    separators. SAFETY_STUDENT_ID_PATTERN can add a district's own format.
+ *    The shared pattern file's student number is Peninsula's: ignored here.
  *  - A labeled date of birth ("DOB: 4/12/2014", "born on May 3, 2015"). A bare
  *    date is everywhere in school work, so only a labeled one counts.
  *  - Two or more DIFFERENT email addresses, or two or more different phone
@@ -51,6 +54,31 @@ const LABELED_DOB = new RegExp(
   `\\b(?:dob|d\\.o\\.b\\.?|date\\s+of\\s+birth|birth\\s?date|birthday|born(?:\\s+on)?)\\s*[:=-]?\\s*${DATE}`,
   "i",
 );
+
+// A student-ID label, then 5-10 digits: "SSID: 1234567890", "student # 48213",
+// "state student ID is 1234567890", "stu id 48213".
+// Two flat regexes (no nested quantifiers): a label, then what follows it.
+// Whitespace is collapsed to single spaces first.
+const STUDENT_ID_LABEL =
+  /\b(?:ssid|state student id|state id|student id|student number|student no|student #|stu ?id)/gi;
+const ID_AFTER_LABEL = /^[\s:=#.-]*(?:is |was |of )?[\s:=#.-]*(?:number|no)?[\s:=#.-]*\d{5,10}\b/i;
+const BARE_TEN_DIGITS = /(?<![\d-])\d{10}(?![\d-])/g;
+
+function hasLabeledStudentId(text: string): boolean {
+  const flat = text.replace(/\s+/g, " ");
+  for (const match of flat.matchAll(STUDENT_ID_LABEL)) {
+    const after = flat.slice(match.index + match[0].length, match.index + match[0].length + 32);
+    if (ID_AFTER_LABEL.test(after)) return true;
+  }
+  return false;
+}
+
+/** A labeled student ID, or two or more different 10-digit numbers. */
+export function hasOregonStudentId(text: string): boolean {
+  if (hasLabeledStudentId(text)) return true;
+  const distinct = new Set(text.match(BARE_TEN_DIGITS) ?? []);
+  return distinct.size >= 2;
+}
 
 /**
  * The configured student-ID pattern, or null. A pattern that does not compile
@@ -94,6 +122,7 @@ export function findBlockingPersonalData(
     else if (kind === "us-phone") found.add("phone-list");
     // "psd-student-id" is Peninsula's number format: ignored here.
   }
+  if (hasOregonStudentId(text)) found.add("student-id");
   const studentId = options.studentId === undefined ? studentIdPattern() : options.studentId;
   if (studentId?.test(text)) found.add("student-id");
   if (LABELED_DOB.test(text)) found.add("date-of-birth");

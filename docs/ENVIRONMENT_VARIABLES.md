@@ -65,9 +65,9 @@ This document provides a comprehensive guide to all environment variables requir
 | `AUTH_STUDENT_EMAIL_DOMAINS` | Optional. New users whose email is on these domains get the `student` role, everyone else `staff` (replaces the all-digit-username rule). Students must also be in `AUTH_GOOGLE_ALLOWED_DOMAINS` to sign in at all | `students.example.org` | ❌ |
 | `AI_PROVIDERS` | Optional allow-list of AI providers (unset = all). Others are hidden in the model admin and refused at runtime. See `docs/guides/google-auth.md` | `anthropic,openai,google` | ❌ |
 | `NEXUS_PSD_DATA_ENABLED` | `false` turns off the Nexus "PSD Data" route (Peninsula's student-information connector); questions that mention attendance, enrollment, etc. go to normal chat instead of failing | `false` | ❌ |
-| `SAFETY_PII_BLOCK` | `true` stops a message with an SSN, a labeled date of birth, a contact list or a student ID before any AI call (fork). See `docs/features/k12-content-safety.md` | `true` | ❌ |
-| `SAFETY_STUDENT_ID_PATTERN` | Regex for the district's student ID format, used by `SAFETY_PII_BLOCK`. Unset = no student-ID check | `\\bS\\d{6}\\b` | ❌ |
-| `SAFETY_OPENAI_MODERATION` | `true` runs OpenAI's free moderation check on input after the PII gate (needs the OpenAI key). Fails open (fork) | `true` | ❌ |
+| `SAFETY_PII_BLOCK` | `true` stops a message with an SSN, a labeled date of birth, a contact list or an Oregon student ID before any AI call (fork). Default only: the Admin → Settings → Content safety switch wins once saved. See `docs/features/k12-content-safety.md` | `true` | ❌ |
+| `SAFETY_STUDENT_ID_PATTERN` | Optional regex for a district's own student numbers, checked in addition to Oregon SSIDs. Can also be a setting (category Content Safety) | `\\bS\\d{6}\\b` | ❌ |
+| `SAFETY_OPENAI_MODERATION` | `true` runs OpenAI's free moderation check on input after the PII gate (needs the OpenAI key). Fails open (fork). Default only: the admin switch wins once saved | `true` | ❌ |
 | `SAFETY_MODERATION_BLOCK_CATEGORIES` | Moderation categories that block; others are only logged. Default `sexual/minors,self-harm/instructions,illicit/violent` | `sexual/minors,illicit/violent` | ❌ |
 | `DB_SSL` | `false`: no TLS (local Docker). `verify-full`: TLS with server-certificate check (CTA cluster). Anything else: TLS without verification (upstream default) | `verify-full` | ❌ |
 | `GOOGLE_VERTEX_AUTH` | `adc`: Gemini on Vertex AI with a service-account key file (`GOOGLE_APPLICATION_CREDENTIALS`) instead of AWS WIF | `adc` | ❌ |

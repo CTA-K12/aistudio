@@ -38,17 +38,20 @@ that run in order before any text goes to an AI vendor: the routing judge, the
 answer model, attachment text and Nexus memory. A message that fails either
 check is not sent and not saved. The person sees why in the chat notice.
 
-1. **Local personal-identifier gate** (`SAFETY_PII_BLOCK=true`,
+1. **Local personal-identifier gate** (`SAFETY_PII_BLOCK`,
    `lib/safety/local-pii-gate.ts`). Regex on the server, under a millisecond.
    It blocks a Social Security number, a labeled date of birth ("DOB: 4/12/2014"),
    two or more different emails or phone numbers (a contact list; one is
-   allowed, such as a signature line), and a student ID once
-   `SAFETY_STUDENT_ID_PATTERN` is set. The message names what was found, never
+   allowed, such as a signature line), and an Oregon student ID (SSID, 10
+   digits): a labeled one ("SSID: …", "student ID …", 5–10 digits), or two or
+   more different bare 10-digit numbers (a roster). One bare 10-digit number is
+   allowed, because it is as likely a phone number without separators.
+   `SAFETY_STUDENT_ID_PATTERN` adds a district's own format. The message names what was found, never
    the value. It does not catch names or addresses. That would take a
    named-entity model such as Microsoft Presidio: a sidecar container of about
    0.5–1 GB that adds 10–50 ms per message. Its false positives on names would
    make it a warning ("send anyway") rather than a block.
-2. **OpenAI moderation** (`SAFETY_OPENAI_MODERATION=true`,
+2. **OpenAI moderation** (`SAFETY_OPENAI_MODERATION`,
    `lib/safety/openai-moderation.ts`). This is the free `omni-moderation-latest`
    endpoint and it uses the OpenAI key. It only runs on text that passed step 1.
    It blocks only `sexual/minors`, `self-harm/instructions` and
@@ -57,6 +60,13 @@ check is not sent and not saved. The person sees why in the chat notice.
    question about a student's self-harm disclosure flags `self-harm` and still
    goes through. The check fails open on timeout (3 s) or error, and takes
    about a second per new message.
+
+Admins turn each check on or off in **Admin → Settings → Content safety**
+(`lib/safety/safety-toggles.ts`). The switch is a settings row; until an admin
+saves one, the env var of the same name (`"true"`) is the default.
+`SAFETY_STUDENT_ID_PATTERN` can also be a setting (category Content Safety).
+Settings are cached for up to five minutes per pod, so with several pods a
+change can take that long to reach all of them.
 
 Bedrock Guardrails (below) still run third when configured. Atrium agent edits
 and voice transcripts use Bedrock only.
