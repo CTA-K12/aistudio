@@ -1,0 +1,47 @@
+# Template for the aistudio-prod-env ConfigMap: non-secret settings only.
+# Secrets go in aistudio-prod-secrets (aistudio-prod-secrets.yaml.dist).
+#   cp .k8s/aistudio-prod-env-configmap.yaml.dist .k8s/aistudio-prod-env-configmap.yaml
+#   (edit, then) kctl-new apply -f .k8s/aistudio-prod-env-configmap.yaml
+# The copy is gitignored; this template is the documentation.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aistudio-prod-env
+  namespace: appdev
+  labels:
+    app: aistudio-prod
+data:
+  NODE_ENV: "production"
+  AUTH_URL: "https://aistudio.apps.mesd.k12.or.us"
+  NEXT_PUBLIC_APP_URL: "https://aistudio.apps.mesd.k12.or.us"
+
+  # Sign-in: direct Google, staff domains only (docs/guides/google-auth.md)
+  AUTH_PROVIDER: "google"
+  AUTH_GOOGLE_ID: "YOUR_OAUTH_CLIENT_ID.apps.googleusercontent.com"
+  AUTH_GOOGLE_ALLOWED_DOMAINS: "mesd.k12.or.us,cascadetech.org"
+  AUTH_STUDENT_EMAIL_DOMAINS: "students.mesd.k12.or.us"
+  SESSION_MAX_AGE: "86400"
+
+  # AI providers: direct vendor APIs only, no AWS
+  AI_PROVIDERS: "anthropic,openai,google"
+  NEXUS_PSD_DATA_ENABLED: "false"
+  GOOGLE_VERTEX_AUTH: "adc"
+  GOOGLE_VERTEX_PROJECT_ID: "aistudio-518402"
+  GOOGLE_APPLICATION_CREDENTIALS: "/var/run/secrets/aistudio/vertex-sa.json"
+
+  # Input safety without AWS (docs/features/k12-content-safety.md)
+  SAFETY_PII_BLOCK: "true"
+  SAFETY_STUDENT_ID_PATTERN: ""        # set once MESD's student ID format is known
+  SAFETY_OPENAI_MODERATION: "true"
+
+  # Database: appdev-pg-prod. TLS with certificate verification.
+  DB_SSL: "verify-full"
+  DB_MAX_CONNECTIONS: "10"
+  DB_CONNECT_TIMEOUT: "10"
+
+  # Retention (decided 2026-12-20): conversations 1 year, attachments 30 days.
+  # Read by the retention sweep, which still needs a cluster CronJob (TODO.md).
+  NEXUS_CONVERSATION_RETENTION_DAYS: "365"
+  NEXUS_ATTACHMENT_RETENTION_DAYS: "30"
+
+  LOG_LEVEL: "info"

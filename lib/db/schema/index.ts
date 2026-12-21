@@ -50,6 +50,7 @@ export * from "./tables/prompt-results";
 export * from "./tables/nexus-conversations";
 export * from "./tables/nexus-folders";
 export * from "./tables/nexus-messages";
+export * from "./tables/nexus-message-feedback";
 export * from "./tables/nexus-conversation-folders";
 export * from "./tables/nexus-conversation-events";
 export * from "./tables/nexus-cache-entries";

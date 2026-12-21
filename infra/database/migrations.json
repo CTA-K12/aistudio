@@ -183,6 +183,9 @@
     "190-voice-model-vertex-live.sql",
     "191-atrium-capture-execute-scope.sql",
     "192-atrium-private-by-default.sql",
-    "900-anthropic-api-key-setting.sql"
+    "900-anthropic-api-key-setting.sql",
+    "901-mesd-model-catalog.sql",
+    "902-neutral-default-logo.sql",
+    "903-nexus-message-feedback.sql"
   ]
 }

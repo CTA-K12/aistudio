@@ -19,6 +19,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { sql } from "drizzle-orm";
 import postgres from "postgres";
+import { databaseSslMode } from "./ssl-mode";
 import {
   executeWithRetry,
   getCircuitBreakerState,
@@ -100,7 +101,6 @@ function createPgClient(
   maxConnections: number,
   applicationName: string,
 ): ReturnType<typeof postgres> {
-  const sslEnabled = process.env.DB_SSL !== "false";
   const sqlLoggingEnabled = process.env.SQL_LOGGING === "true";
   const statementTimeoutMs = (() => {
     const raw = process.env.DB_STATEMENT_TIMEOUT_MS;
@@ -118,7 +118,7 @@ function createPgClient(
     ),
     max_lifetime: 60 * 60,
     prepare: true,
-    ssl: sslEnabled ? "require" : false,
+    ssl: databaseSslMode(),
     onnotice: () => {},
     debug: sqlLoggingEnabled,
     connection: {

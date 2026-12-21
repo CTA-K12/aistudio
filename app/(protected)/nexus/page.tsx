@@ -744,6 +744,7 @@ function NexusRuntimeWrapper({
           toolFallback={ConnectorToolFallback}
           composerExtraActions={composerExtraActions}
           canPromoteRepositoryAttachments={canPromoteRepositoryAttachments}
+          enableMessageFeedback
         />
       </div>
 

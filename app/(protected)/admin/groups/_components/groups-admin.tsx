@@ -386,7 +386,7 @@ function SelectionTab({ rules, isPending, toast, onChanged, startTransition }: S
             <Input
               value={ruleValue}
               onChange={(e) => setRuleValue(e.target.value)}
-              placeholder={ruleType === "pick" ? "group@psd401.net" : "staff-"}
+              placeholder={ruleType === "pick" ? "group@example.org" : "staff-"}
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleAddRule()
               }}

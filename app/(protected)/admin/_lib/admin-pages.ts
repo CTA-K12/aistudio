@@ -14,6 +14,7 @@ import {
   Library,
   Plug,
   Settings,
+  Signpost,
   School,
   ShieldCheck,
   Users,
@@ -99,6 +100,14 @@ export const ADMIN_SECTIONS: AdminSection[] = [
         description: "Manage the AI model catalog, providers, and capabilities",
         icon: Cpu,
         slug: "models",
+      },
+      {
+        href: "/admin/routing",
+        title: "Routing Review",
+        description:
+          "How Nexus routed recent questions, which model answered, and staff feedback",
+        icon: Signpost,
+        slug: "routing",
       },
       {
         href: "/admin/assistants",

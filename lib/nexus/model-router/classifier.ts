@@ -147,6 +147,26 @@ function parseClassifierToolCall(toolCalls: unknown): NexusClassifierDecision | 
   return null
 }
 
+/**
+ * Claude 4.7 and later (including every Claude 5.x) reject `temperature`, and
+ * Sonnet 5.5 / Opus 5.5 / Fable 5.x also reject a forced `tool_choice`. For a
+ * Claude classifier, leave the sampling default and let the model pick the
+ * tool; the system prompt still asks for it, and a JSON-text answer is parsed
+ * as the fallback. Claude 5.x also always thinks first, which used up the
+ * 120-token budget before the tool call, so it gets more room. Every other
+ * classifier keeps the deterministic settings.
+ */
+export function classifierCallOptions(provider: string, modelId: string): {
+  maxOutputTokens: number
+  temperature?: number
+  toolChoice: "auto" | { type: "tool"; toolName: "route_request" }
+} {
+  const isClaude = provider.toLowerCase() === "anthropic" || /claude/i.test(modelId)
+  return isClaude
+    ? { maxOutputTokens: 1024, toolChoice: "auto" }
+    : { maxOutputTokens: 120, temperature: 0, toolChoice: { type: "tool", toolName: "route_request" } }
+}
+
 export async function classifyNexusRequest(
   text: string,
   config: NexusRouterConfig,
@@ -160,11 +180,11 @@ export async function classifyNexusRequest(
   const timeout = setTimeout(() => controller.abort(), config.classifier.timeoutMs)
   try {
     const model = await createProviderModel(config.classifier.provider, config.classifier.modelId)
+    const callOptions = classifierCallOptions(config.classifier.provider, config.classifier.modelId)
     const result = await generateText({
       model,
       abortSignal: controller.signal,
-      maxOutputTokens: 120,
-      temperature: 0,
+      ...callOptions,
       system: "You are a fast request router. Use the route_request tool. If tool use is unavailable, return JSON only with no markdown.",
       prompt: `Classify the request for an education-focused assistant.\n\nIntent must be one of general, instruction, psd-data, web-search, image. Use instruction for pedagogy, lesson planning, rubrics, curriculum, differentiation, or teaching strategy. Use psd-data when answering requires district student-information-system records such as rosters, schedules, grades, attendance, enrollment, or student demographics; do not use it for generic advice about students. Use web-search when the user explicitly asks to search or browse the internet, or when a reliable answer requires current external information such as recent news, live weather, prices, schedules, scores, officeholders, laws, product releases, or current guidance. Do not use web-search merely because the word "current" refers to the user's supplied text or project. Use image when the user wants to generate or edit an image${context.hasImageInput ? "; an image is attached to this request" : ""}${context.hasPreviousGeneratedImage ? "; a previously generated image is available for follow-up edits, but use image intent only when the request refers to editing or transforming it" : ""}. Tier must be light for short/simple transformations and factual questions, medium for normal synthesis and planning, high only for complex multi-stage reasoning, architecture, difficult coding, or deep analysis.\n\nReturn exactly: {"intent":"general","tier":"medium","confidence":0.8,"reasonCodes":["short_reason"]}\n\nRequest:\n${text.slice(0, 8_000)}`,
       tools: {
@@ -173,16 +193,15 @@ export async function classifyNexusRequest(
           inputSchema: classifierOutputSchema,
         }),
       },
-      toolChoice: { type: "tool", toolName: "route_request" },
     })
     const parsed = parseClassifierToolCall(result.toolCalls) ?? parseClassifierResponse(result.text)
     if (parsed && parsed.confidence >= config.confidenceFloor) return parsed
-    log.warn("Nova classifier returned an invalid or low-confidence decision; using fallback", {
+    log.warn("Classifier returned an invalid or low-confidence decision; using fallback", {
       parsed: !!parsed,
       confidence: parsed?.confidence,
     })
   } catch (error) {
-    log.warn("Nova classifier unavailable; using deterministic fallback", {
+    log.warn("Classifier unavailable; using deterministic fallback", {
       error: error instanceof Error ? error.message : String(error),
     })
   } finally {

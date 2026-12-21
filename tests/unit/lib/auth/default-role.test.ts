@@ -32,4 +32,24 @@ describe("defaultRoleForNewUser (#1207 legacy heuristic)", () => {
     expect(defaultRoleForNewUser("jane@123.net")).toBe("staff")
     expect(defaultRoleForNewUser("42@123.net")).toBe("student")
   })
+
+  describe("with AUTH_STUDENT_EMAIL_DOMAINS (student email domain)", () => {
+    const domains = "students.example.org"
+
+    it("makes students from the student domain, whatever the username", () => {
+      expect(defaultRoleForNewUser("jane.doe@students.example.org", domains)).toBe("student")
+      expect(defaultRoleForNewUser("123456@Students.Example.org", domains)).toBe("student")
+    })
+
+    it("makes everyone else staff, including all-digit usernames", () => {
+      expect(defaultRoleForNewUser("123456@example.org", domains)).toBe("staff")
+      expect(defaultRoleForNewUser("jane@example.org", domains)).toBe("staff")
+      expect(defaultRoleForNewUser("", domains)).toBe("staff")
+    })
+
+    it("keeps the username heuristic when unset or blank", () => {
+      expect(defaultRoleForNewUser("123456@example.org", "")).toBe("student")
+      expect(defaultRoleForNewUser("123456@example.org", " , ")).toBe("student")
+    })
+  })
 })

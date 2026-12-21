@@ -66,6 +66,10 @@ ENV NODE_ENV=production
 # Real values will be injected at runtime by ECS
 ENV DOCUMENTS_BUCKET_NAME=build-time-placeholder
 ENV NEXT_PUBLIC_AWS_REGION=us-east-1
+# The app's public URL is compiled into the browser bundle. bin/deploy.sh
+# (CTA cluster) passes it per environment; empty keeps the old behavior.
+ARG NEXT_PUBLIC_APP_URL=""
+ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
 ENV RDS_RESOURCE_ARN=arn:aws:rds:us-east-1:000000000000:cluster:build-placeholder
 # Use ARG for secret ARN to avoid security warning (it's just a build placeholder)
 ARG RDS_SECRET_ARN=arn:aws:secretsmanager:us-east-1:000000000000:secret:build-placeholder

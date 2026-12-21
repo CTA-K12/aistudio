@@ -10,6 +10,7 @@ import {
   selectRoutedTextModel,
 } from "@/lib/ai/model-router/core"
 import { classifyNexusRequest } from "./classifier"
+import { withoutDisabledPsdData } from "./psd-data-availability"
 import { containsExplicitUrl } from "./url-detection"
 import { getNexusRouterConfig } from "./config"
 import { resolvePsdDataConnectorId } from "./psd-data-connector"
@@ -854,10 +855,10 @@ async function routeWithConfiguredRouter(options: {
     accessibleIds,
     requiredTools,
   } = options
-  const rawDecision = await classifyNexusRequest(args.text, config, {
+  const rawDecision = withoutDisabledPsdData(await classifyNexusRequest(args.text, config, {
     hasImageInput: args.hasImageInput,
     hasPreviousGeneratedImage: args.hasPreviousGeneratedImage,
-  })
+  }))
   dropImagePathSatisfiedTools(rawDecision, requiredTools, args)
   // The classifier sees the latest message only. An open editable artifact is a
   // routing input it cannot know about, so the floor is applied to its verdict

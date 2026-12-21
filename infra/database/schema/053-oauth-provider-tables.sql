@@ -155,4 +155,8 @@ INSERT INTO navigation_items (label, icon, link, parent_id, requires_role, posit
 SELECT 'OAuth Clients', 'IconKey', '/admin/oauth-clients', 11, 'administrator', 27, true, 'link', 'Manage OAuth2/OIDC client applications'
 WHERE NOT EXISTS (
     SELECT 1 FROM navigation_items WHERE link = '/admin/oauth-clients'
-);
+)
+-- Parent 11 exists only in databases that predate this file; a fresh one has
+-- no such row and the insert would violate the parent FK. Migration 131
+-- removes these per-page admin rows anyway.
+AND EXISTS (SELECT 1 FROM navigation_items WHERE id = 11);

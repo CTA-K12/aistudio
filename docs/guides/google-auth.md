@@ -54,8 +54,11 @@ Google set when `AUTH_PROVIDER=google`.
   (just-in-time); Google's stable account ID is stored in `users.cognito_sub`,
   which is just "the identity provider's subject" despite the name. An existing
   user row with the same email is linked instead of duplicated. New users get
-  the default role from `lib/auth/default-role.ts` (all-digit usernames →
-  `student`, anything else → `staff`).
+  the default role from `lib/auth/default-role.ts`: with
+  `AUTH_STUDENT_EMAIL_DOMAINS` set (e.g. `students.example.org`), accounts on
+  those domains get `student` and everyone else `staff`; unset, upstream's
+  rule applies (all-digit usernames → `student`). A student domain must also
+  be on `AUTH_GOOGLE_ALLOWED_DOMAINS` before students can sign in at all.
 - **Staying signed in:** Google asks for consent once per user (unless an
   admin has marked the app trusted, when it never asks); after that, a user
   already signed in to Google goes straight through. The app session lasts
@@ -106,9 +109,10 @@ Unset keeps upstream's behavior (every provider). When set
   a configuration error, so a leftover Bedrock row fails loudly instead of
   quietly trying AWS.
 
-`scripts/db/mesd-model-catalog.sql` (`bun run db:mesd-models`) adds the
-Claude models through Anthropic and switches off or deletes rows this
-deployment cannot reach. Re-run it after `bun run db:seed` or a `git push`,
+Migration `901-mesd-model-catalog.sql` sets the catalog: Claude, GPT and
+Gemini with explicit light/medium/high tiers, and switches off or deletes
+rows this deployment cannot reach. `bun run db:mesd-models` re-applies it
+locally. Re-run it after `bun run db:seed` or a `git push`,
 whose E2E hook re-seeds the local model table with upstream's list.
 
 ## Gemini on Vertex AI (no AWS)

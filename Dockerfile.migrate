@@ -1,0 +1,24 @@
+# syntax=docker.io/docker/dockerfile:1
+# Database migration runner for the CTA cluster (fork). The web image is a
+# Next.js standalone build and carries neither bun nor the migration files,
+# so migrations run from this small image as a Kubernetes Job
+# (.k8s/aistudio-<env>-migrate-job.yaml), started by bin/deploy.sh.
+#
+# Same pinned bun base as the main Dockerfile's deps stage.
+FROM oven/bun:1.4-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b
+WORKDIR /app
+
+# Only the runner's own dependency. Version pinned to the lockfile's.
+RUN echo '{"name":"aistudio-migrate","private":true,"dependencies":{"postgres":"3.4.11"}}' > package.json \
+ && bun install --production
+
+COPY tsconfig.json ./
+COPY scripts/db/run-migrations.ts scripts/db/migration-manifest.ts scripts/db/script-logger.ts scripts/db/split-sql.ts ./scripts/db/
+COPY lib/filesystem/validated-fs.ts ./lib/filesystem/
+COPY lib/db/ssl-mode.ts ./lib/db/
+COPY infra/database/migrations.json ./infra/database/
+COPY infra/database/schema/ ./infra/database/schema/
+
+# Runs as nobody under the Job's PodSecurity "restricted" context.
+USER 65534:65534
+CMD ["bun", "scripts/db/run-migrations.ts"]

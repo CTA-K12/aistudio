@@ -61,6 +61,9 @@ OAuth and auth security review checklist for PRs modifying auth flows or token h
 #### [guides/google-auth.md](./guides/google-auth.md)
 Direct Google Workspace sign-in (`AUTH_PROVIDER=google`, no Cognito) and Claude on the Anthropic API (provider `anthropic`, no Bedrock).
 
+#### [guides/cta-cluster-deploy.md](./guides/cta-cluster-deploy.md)
+Deploying to the CTA on-prem Kubernetes cluster (QA and prod): one-time database, Secret and Gateway setup, and `bin/deploy.sh`.
+
 #### [guides/silent-failure-patterns.md](./guides/silent-failure-patterns.md)
 Catalog of silent failure patterns (Drizzle ORM, AI SDK v6, prototype pollution, SessionProvider).
 

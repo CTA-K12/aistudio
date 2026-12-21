@@ -19,14 +19,16 @@
 import path from "node:path";
 import postgres from "postgres";
 import { scriptLogger as log } from "./script-logger";
-import { MIGRATION_FILES, SCHEMA_DIR } from "./migration-manifest";
+import { INITIAL_SETUP_FILES, MIGRATION_FILES, SCHEMA_DIR } from "./migration-manifest";
 import { validatedFs } from "@/lib/filesystem/validated-fs";
+import { databaseSslMode } from "@/lib/db/ssl-mode";
+import { splitSqlStatements } from "./split-sql";
 
 // Default to local PostgreSQL connection
 const DATABASE_URL =
   process.env.DATABASE_URL ||
   "postgresql://postgres:postgres@localhost:5432/aistudio";
-const sslEnabled = process.env.DB_SSL !== "false";
+const sslMode = databaseSslMode();
 
 const schemaPath = path.join(process.cwd(), SCHEMA_DIR);
 
@@ -53,10 +55,10 @@ async function executeStatements(
 async function main(): Promise<void> {
   log.section("AI Studio - Database Migration Runner");
   log.info("Database", { url: DATABASE_URL.replace(/:\/\/.*@/, "://*****@") });
-  log.info("SSL", { enabled: sslEnabled });
+  log.info("SSL", { mode: sslMode === false ? "off" : sslMode });
 
   const sql = postgres(DATABASE_URL, {
-    ssl: sslEnabled ? "require" : false,
+    ssl: sslMode,
     max: 1,
     idle_timeout: 20,
     connect_timeout: 10,
@@ -80,6 +82,12 @@ async function main(): Promise<void> {
         executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `;
+
+    // A brand-new database (QA/prod on the CTA cluster) has no schema yet:
+    // apply the initial setup files (001-005) first, as the Docker init script
+    // does locally. Guarded on the users table so an existing database is
+    // never touched by them.
+    await runInitialSetupIfEmpty(sql);
 
     // Get already-run migrations
     const completedMigrations = await sql`
@@ -154,62 +162,30 @@ async function main(): Promise<void> {
   }
 }
 
-/**
- * Split SQL content into individual statements
- * Handles multi-line statements and preserves function/type definitions
- */
-function splitSqlStatements(sqlContent: string): string[] {
-  // Remove comments
-  const withoutComments = sqlContent
-    .split("\n")
-    .filter((line) => !line.trim().startsWith("--"))
-    .join("\n");
+async function runInitialSetupIfEmpty(sql: ReturnType<typeof postgres>): Promise<void> {
+  const [row] = await sql<{ exists: boolean }[]>`
+    SELECT to_regclass('public.users') IS NOT NULL AS exists
+  `;
+  if (row?.exists) return;
 
-  const statements: string[] = [];
-  let currentStatement = "";
-  let inBlock = false;
-
-  const lines = withoutComments.split("\n");
-
-  for (const line of lines) {
-    const trimmedLine = line.trim().toUpperCase();
-
-    // Check if entering a block
-    if (
-      trimmedLine.startsWith("CREATE TYPE") ||
-      trimmedLine.startsWith("CREATE FUNCTION") ||
-      trimmedLine.startsWith("CREATE OR REPLACE FUNCTION") ||
-      trimmedLine.startsWith("DROP TYPE")
-    ) {
-      inBlock = true;
+  log.section("Empty database: applying initial setup files");
+  for (const setupFile of INITIAL_SETUP_FILES) {
+    const filePath = path.join(schemaPath, setupFile);
+    if (!validatedFs.existsSync(filePath)) {
+      throw new Error(`Initial setup file not found: ${setupFile}`);
     }
-
-    currentStatement += line + "\n";
-
-    // Check if line ends with semicolon
-    if (line.trim().endsWith(";")) {
-      if (
-        inBlock &&
-        (trimmedLine === ");" ||
-          trimmedLine.endsWith(");") ||
-          trimmedLine.endsWith("' LANGUAGE PLPGSQL;"))
-      ) {
-        inBlock = false;
-      }
-
-      if (!inBlock) {
-        statements.push(currentStatement.trim());
-        currentStatement = "";
-      }
-    }
+    log.info(`Running: ${setupFile}`);
+    const sqlContent = validatedFs.readFileSync(filePath, "utf8");
+    await executeStatements(sql, splitSqlStatements(sqlContent));
+    await sql`
+      INSERT INTO migration_log (step_number, description, sql_executed, status)
+      SELECT COALESCE(MAX(step_number), 0) + 1, ${setupFile}, 'File executed', 'completed'
+      FROM migration_log
+    `;
+    log.success(setupFile);
   }
-
-  if (currentStatement.trim()) {
-    statements.push(currentStatement.trim());
-  }
-
-  return statements;
 }
+
 
 main().catch((error) => {
   log.error("Migration failed", { error: error.message });

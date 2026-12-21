@@ -53,4 +53,8 @@ SELECT 'Tool Versions', 'IconVersions', '/admin/tools', 11, 'administrator', 28,
        'Inspect tool catalog versions, deprecation state, and usage'
 WHERE NOT EXISTS (
     SELECT 1 FROM navigation_items WHERE link = '/admin/tools'
-);
+)
+-- Parent 11 exists only in databases that predate this file; a fresh one has
+-- no such row and the insert would violate the parent FK. Migration 131
+-- removes these per-page admin rows anyway.
+AND EXISTS (SELECT 1 FROM navigation_items WHERE id = 11);

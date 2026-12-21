@@ -1,0 +1,12 @@
+# Build context for Dockerfile.migrate (BuildKit reads <Dockerfile>.dockerignore
+# in place of .dockerignore). Only what the migration runner needs.
+*
+!tsconfig.json
+!scripts/db/run-migrations.ts
+!scripts/db/migration-manifest.ts
+!scripts/db/script-logger.ts
+!scripts/db/split-sql.ts
+!lib/filesystem/validated-fs.ts
+!lib/db/ssl-mode.ts
+!infra/database/migrations.json
+!infra/database/schema/

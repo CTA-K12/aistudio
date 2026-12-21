@@ -1,8 +1,16 @@
 /**
- * Guardrails-only content safety boundary for AI inputs and outputs.
+ * Content safety boundary for AI inputs and outputs.
  *
- * PII is not rewritten on inference paths. The two durable-content PII gates
- * use the separate detect-only service in `pii-detection-service.ts`.
+ * Input runs, in order, whichever of these are on:
+ *  1. the local personal-identifier gate (SAFETY_PII_BLOCK=true, fork: MESD):
+ *     regex, on the server, before anything leaves;
+ *  2. OpenAI moderation (SAFETY_OPENAI_MODERATION=true, fork: MESD);
+ *  3. Bedrock Guardrails (upstream; off without AWS).
+ * Output runs Bedrock Guardrails only.
+ *
+ * PII is not rewritten on inference paths: a message with an identifier is
+ * stopped, not redacted. The two durable-content PII gates use the separate
+ * detect-only service in `pii-detection-service.ts`.
  */
 
 import { createLogger, generateRequestId } from "@/lib/logger";
@@ -11,6 +19,25 @@ import {
   getBedrockGuardrailsService,
 } from "./bedrock-guardrails-service";
 import type { GuardrailsConfig, SafetyCheckResult } from "./types";
+import {
+  findBlockingPersonalData,
+  personalDataBlockedMessage,
+} from "./local-pii-gate";
+import { moderateText } from "./openai-moderation";
+
+/** SAFETY_PII_BLOCK: stop messages with personal identifiers (fork: MESD). */
+export function localPiiGateEnabled(): boolean {
+  return process.env.SAFETY_PII_BLOCK === "true";
+}
+
+/** SAFETY_OPENAI_MODERATION: run OpenAI's moderation check (fork: MESD). */
+export function openAiModerationEnabled(): boolean {
+  return process.env.SAFETY_OPENAI_MODERATION === "true";
+}
+
+const MODERATION_BLOCKED_MESSAGE =
+  "Not sent: this request was stopped by AI Studio's content safety check. " +
+  "If you think this is a mistake, rephrase it or contact the AI Studio team.";
 
 export interface ContentSafetyResult extends SafetyCheckResult {
   requestId: string;
@@ -27,8 +54,13 @@ export class ContentSafetyService {
     this.guardrailsService = getBedrockGuardrailsService(config);
   }
 
+  /** True when any input or output check is on. */
   isEnabled(): boolean {
-    return this.guardrailsService.isEnabled();
+    return (
+      this.guardrailsService.isEnabled() ||
+      localPiiGateEnabled() ||
+      openAiModerationEnabled()
+    );
   }
 
   isGuardrailsEnabled(): boolean {
@@ -48,7 +80,48 @@ export class ContentSafetyService {
       guardrailsEnabled: this.guardrailsService.isEnabled(),
     });
 
+    // 1. Local, before anything leaves the server. Outside the try below on
+    // purpose: that one fails OPEN, and this check has no reason to fail.
+    if (localPiiGateEnabled()) {
+      const kinds = findBlockingPersonalData(content);
+      if (kinds.length > 0) {
+        this.log.warn("Input blocked: personal identifiers", { requestId, kinds });
+        return {
+          allowed: false,
+          processedContent: content,
+          blockedReason: "personal_data",
+          blockedMessage: personalDataBlockedMessage(kinds),
+          blockedCategories: ["Personal information"],
+          requestId,
+          processingTimeMs: Date.now() - startTime,
+          contentModified: false,
+        };
+      }
+    }
+
     try {
+      // 2. OpenAI moderation (fails open inside moderateText).
+      if (openAiModerationEnabled()) {
+        const moderation = await moderateText(content);
+        if (!moderation.allowed) {
+          this.log.warn("Input blocked by moderation", {
+            requestId,
+            categories: moderation.blockedCategories,
+          });
+          return {
+            allowed: false,
+            processedContent: content,
+            blockedReason: "moderation",
+            blockedMessage: MODERATION_BLOCKED_MESSAGE,
+            blockedCategories: moderation.blockedCategories,
+            requestId,
+            processingTimeMs: Date.now() - startTime,
+            contentModified: false,
+          };
+        }
+      }
+
+      // 3. Bedrock Guardrails (upstream).
       if (this.guardrailsService.isEnabled()) {
         const safetyResult = await this.guardrailsService.evaluateInput(
           content,

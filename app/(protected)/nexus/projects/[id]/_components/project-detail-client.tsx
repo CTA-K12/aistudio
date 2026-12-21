@@ -301,7 +301,7 @@ function ProjectMembersCard({
             <Input
               aria-label="Member email"
               type="email"
-              placeholder="colleague@psd401.net"
+              placeholder="colleague@example.org"
               value={memberEmail}
               onChange={(event) => onEmailChange(event.target.value)}
             />

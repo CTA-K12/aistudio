@@ -14,7 +14,12 @@ jest.mock("@/lib/logger", () => ({
   createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }),
 }))
 
-import { classifyNexusRequest, deterministicClassify, heuristicFallback } from "../classifier"
+import {
+  classifierCallOptions,
+  classifyNexusRequest,
+  deterministicClassify,
+  heuristicFallback,
+} from "../classifier"
 import { nexusRouterConfigSchema } from "../types"
 
 const config = nexusRouterConfigSchema.parse({})
@@ -179,5 +184,50 @@ describe("Nexus request classifier", () => {
 
   it("keeps obvious short requests on the light tier", () => {
     expect(heuristicFallback("Define photosynthesis").tier).toBe("light")
+  })
+})
+
+describe("Claude as the Nexus classifier", () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it("keeps deterministic settings for non-Claude classifiers", () => {
+    expect(classifierCallOptions("google", "gemini-3.5-flash-lite")).toEqual({
+      maxOutputTokens: 120,
+      temperature: 0,
+      toolChoice: { type: "tool", toolName: "route_request" },
+    })
+  })
+
+  it("drops temperature and the forced tool for Claude classifiers, which reject both", () => {
+    for (const [provider, modelId] of [
+      ["anthropic", "claude-haiku-5-5"],
+      ["anthropic", "claude-sonnet-5-5"],
+      ["amazon-bedrock", "us.anthropic.claude-opus-4-8"],
+    ]) {
+      expect(classifierCallOptions(provider, modelId)).toEqual({ maxOutputTokens: 1024, toolChoice: "auto" })
+    }
+  })
+
+  it("sends no temperature to a Claude classifier and still reads its tool call", async () => {
+    mockCreateProviderModel.mockResolvedValue({})
+    mockGenerateText.mockResolvedValue({
+      text: "",
+      toolCalls: [{
+        toolName: "route_request",
+        input: { intent: "general", tier: "high", confidence: 0.9, reasonCodes: ["multi_stage"] },
+      }],
+    })
+    const claudeConfig = nexusRouterConfigSchema.parse({
+      classifier: { provider: "anthropic", modelId: "claude-haiku-5-5" },
+    })
+    const decision = await classifyNexusRequest(
+      "Compare three approaches to restructuring our district's special education services",
+      claudeConfig
+    )
+    expect(decision).toMatchObject({ tier: "high", source: "classifier" })
+    const call = mockGenerateText.mock.calls[0][0] as Record<string, unknown>
+    expect(call).not.toHaveProperty("temperature")
+    expect(call.toolChoice).toBe("auto")
+    expect(call.maxOutputTokens).toBe(1024)
   })
 })

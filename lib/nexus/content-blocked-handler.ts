@@ -63,9 +63,14 @@ export async function handleContentBlockedResponse(
       const categories = Array.isArray(errorData.categories) && errorData.categories.length > 0
         ? ` (${errorData.categories.join(', ')})`
         : ''
+      // The local personal-identifier gate (fork) explains exactly what to
+      // remove; show its message. Bedrock's stays the generic text.
+      const description = errorData.error?.startsWith('Not sent:')
+        ? errorData.error
+        : `Your message was flagged by the content safety filter${categories}. Try rephrasing your request.`
       toast.error('Content Blocked', {
-        description: `Your message was flagged by the content safety filter${categories}. Try rephrasing your request.`,
-        duration: 6000
+        description,
+        duration: 10000
       })
       log.warn('Content blocked by safety guardrails', {
         error: errorData.error,

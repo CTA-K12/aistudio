@@ -119,3 +119,7 @@ infra/cdk.context.json
 # Tenant configuration (Google Cloud ids, Chat ingress); shape in
 # infra/cdk.local.example.json. bin/infra.ts requires it.
 infra/cdk.local.json
+
+# CTA cluster: filled-in ConfigMaps/Secrets (templates are the .dist files)
+.k8s/*-env-configmap.yaml
+.k8s/*-secrets.yaml

@@ -27,6 +27,8 @@ import {
 } from "lucide-react";
 
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
+import { MessageFeedbackButtons } from "@/components/assistant-ui/message-feedback";
+import { MessageFeedbackContext } from "@/components/assistant-ui/message-feedback-context";
 import { toDisplayableChatError } from "@/lib/streaming/client-stream-error";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -227,6 +229,8 @@ interface ThreadProps {
   composerExtraActions?: React.ReactNode;
   /** Whether the current user can promote Nexus attachments to durable repositories. */
   canPromoteRepositoryAttachments?: boolean;
+  /** Show thumbs-up/down on answers (Nexus only: needs `nexus_messages` rows). */
+  enableMessageFeedback?: boolean;
 }
 
 export const Thread: FC<ThreadProps> = ({
@@ -250,6 +254,7 @@ export const Thread: FC<ThreadProps> = ({
   toolFallback,
   composerExtraActions,
   canPromoteRepositoryAttachments = false,
+  enableMessageFeedback = false,
 }) => {
   const contentComponents = useMemo(() =>
     toolFallback
@@ -271,7 +276,13 @@ export const Thread: FC<ThreadProps> = ({
     connectors: enabledConnectors,
   }), [selectedModel?.modelId, enabledTools, enabledConnectors]);
 
+  const feedbackContext = useMemo(
+    () => (enableMessageFeedback ? { conversationId: conversationId || null } : null),
+    [enableMessageFeedback, conversationId]
+  );
+
   return (
+    <MessageFeedbackContext.Provider value={feedbackContext}>
     <RepositoryPromotionAccessProvider
       canPromote={canPromoteRepositoryAttachments}
     >
@@ -318,6 +329,7 @@ export const Thread: FC<ThreadProps> = ({
         </ChatConfigContext.Provider>
       </AssistantContentComponentsContext.Provider>
     </RepositoryPromotionAccessProvider>
+    </MessageFeedbackContext.Provider>
   );
 };
 
@@ -671,6 +683,7 @@ const AssistantActionBar: FC = () => {
           <RefreshCwIcon />
         </TooltipIconButton>
       </ActionBarPrimitive.Reload>
+      <MessageFeedbackButtons />
     </ActionBarPrimitive.Root>
   );
 };

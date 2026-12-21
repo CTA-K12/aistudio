@@ -29,7 +29,21 @@
  *
  * @returns the role name to assign, or `null` to assign no default role.
  */
-export function defaultRoleForNewUser(email: string | null | undefined): string | null {
+export function defaultRoleForNewUser(
+  email: string | null | undefined,
+  studentDomainsRaw: string | undefined = process.env.AUTH_STUDENT_EMAIL_DOMAINS
+): string | null {
+  // Districts whose students sign in from their own email domain (e.g.
+  // students.example.org) set AUTH_STUDENT_EMAIL_DOMAINS; then the domain
+  // alone decides, and the username heuristic below is not used.
+  const studentDomains = (studentDomainsRaw ?? "")
+    .split(",")
+    .map((domain) => domain.trim().toLowerCase())
+    .filter((domain) => domain.length > 0);
+  if (studentDomains.length > 0) {
+    const domain = (email ?? "").split("@").pop()?.toLowerCase() ?? "";
+    return email?.includes("@") && studentDomains.includes(domain) ? "student" : "staff";
+  }
   const username = (email ?? "").split("@")[0];
   // Numeric username prefix → student (all-digit district student IDs); anything
   // else (including an empty username) → staff.

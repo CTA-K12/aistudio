@@ -31,6 +31,36 @@ AI Studio's content safety system addresses both risks at the infrastructure lev
 
 ## Features
 
+### MESD: personal-identifier gate and OpenAI moderation (fork)
+
+Without AWS, Bedrock Guardrails are off. The MESD fork adds two input checks
+that run in order before any text goes to an AI vendor: the routing judge, the
+answer model, attachment text and Nexus memory. A message that fails either
+check is not sent and not saved. The person sees why in the chat notice.
+
+1. **Local personal-identifier gate** (`SAFETY_PII_BLOCK=true`,
+   `lib/safety/local-pii-gate.ts`). Regex on the server, under a millisecond.
+   It blocks a Social Security number, a labeled date of birth ("DOB: 4/12/2014"),
+   two or more different emails or phone numbers (a contact list; one is
+   allowed, such as a signature line), and a student ID once
+   `SAFETY_STUDENT_ID_PATTERN` is set. The message names what was found, never
+   the value. It does not catch names or addresses. That would take a
+   named-entity model such as Microsoft Presidio: a sidecar container of about
+   0.5–1 GB that adds 10–50 ms per message. Its false positives on names would
+   make it a warning ("send anyway") rather than a block.
+2. **OpenAI moderation** (`SAFETY_OPENAI_MODERATION=true`,
+   `lib/safety/openai-moderation.ts`). This is the free `omni-moderation-latest`
+   endpoint and it uses the OpenAI key. It only runs on text that passed step 1.
+   It blocks only `sexual/minors`, `self-harm/instructions` and
+   `illicit/violent` by default (`SAFETY_MODERATION_BLOCK_CATEGORIES`).
+   Everything else it flags is logged by category name only. A counselor's
+   question about a student's self-harm disclosure flags `self-harm` and still
+   goes through. The check fails open on timeout (3 s) or error, and takes
+   about a second per new message.
+
+Bedrock Guardrails (below) still run third when configured. Atrium agent edits
+and voice transcripts use Bedrock only.
+
 ### Safety Monitoring (Amazon Bedrock Guardrails, detect-and-log)
 
 > **Current state:** the guardrail **does not block any content**. It evaluates every input and AI response and logs detections, but no content filter, topic, or word policy is set to block. Source of truth: `infra/lib/guardrails-stack.ts`.

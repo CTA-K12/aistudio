@@ -1,0 +1,54 @@
+# AI Studio — PROD database migrations. Run by bin/deploy.sh BEFORE the web
+# Deployment rolls, so the new code never starts against an old schema (the
+# web pods' /api/healthz stays "starting" until the schema matches).
+# Migrations are idempotent and tracked in migration_log; re-running is safe.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: aistudio-prod-migrate
+  namespace: appdev
+  labels:
+    app: aistudio-prod
+    name: aistudio-prod-migrate
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: aistudio-prod
+        name: aistudio-prod-migrate
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: migrate
+        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-prod-migrate:v0.1.0
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: aistudio-prod-secrets
+              key: DATABASE_URL
+        - name: DB_SSL
+          valueFrom:
+            configMapKeyRef:
+              name: aistudio-prod-env
+              key: DB_SSL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 512Mi
+      imagePullSecrets:
+        - name: harbor

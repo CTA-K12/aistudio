@@ -1,0 +1,165 @@
+# AI Studio — QA (aistudio-qa.apps.mesd.k12.or.us), CTA cluster, `appdev` namespace.
+# Applied by bin/deploy.sh. The image tag below is the version source of truth.
+#
+# Prerequisites (one-time, see docs/guides/cta-cluster-deploy.md):
+#   - Gateway listener `aistudio-qa-mesd-https` on main-gateway (cluster operator)
+#   - ConfigMap aistudio-qa-env     (from .k8s/aistudio-qa-env-configmap.yaml.dist)
+#   - Secret    aistudio-qa-secrets (from .k8s/aistudio-qa-secrets.yaml.dist)
+#   - Secret    aistudio-qa-vertex  (Vertex AI service-account key file)
+#   - Database aistudio_qa on appdev-pg-test with pgvector + pg_trgm, migrated
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aistudio-qa-deployment
+  namespace: appdev
+  labels:
+    app: aistudio-qa
+    name: aistudio-qa-deployment
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: aistudio-qa
+      name: aistudio-qa-web
+  template:
+    metadata:
+      labels:
+        app: aistudio-qa
+        name: aistudio-qa-web
+    spec:
+      # PodSecurity "restricted". The image's `nextjs` user is uid 1001 / gid
+      # 1001 (nodejs). The image ENTRYPOINT runs as root to chown ECS volumes,
+      # which "restricted" forbids, so `command` below starts the server
+      # directly and the writable paths are emptyDirs owned via fsGroup.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      # Streams (Nexus answers) can run for minutes; give them time to finish
+      # on a rollout. instrumentation.ts drains on SIGTERM.
+      terminationGracePeriodSeconds: 120
+      containers:
+      - name: aistudio-qa-web
+        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-qa:v0.1.0
+        command: ["node", "voice-server.js"]
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        envFrom:
+        - configMapRef:
+            name: aistudio-qa-env
+        - secretRef:
+            name: aistudio-qa-secrets
+        ports:
+        - containerPort: 3000
+          name: http
+        startupProbe:
+          httpGet:
+            path: /api/healthz
+            port: http
+          periodSeconds: 5
+          failureThreshold: 60    # up to 5 minutes for the schema check
+        readinessProbe:
+          httpGet:
+            path: /api/healthz
+            port: http
+          periodSeconds: 10
+          failureThreshold: 3
+        livenessProbe:
+          # TCP, not /api/healthz: a database blip must not restart the pod.
+          tcpSocket:
+            port: http
+          periodSeconds: 20
+          failureThreshold: 6
+        resources:
+          requests:
+            cpu: 250m
+            memory: 768Mi
+          limits:
+            memory: 2Gi
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: next-cache
+          mountPath: /app/.next/cache
+        - name: vertex
+          mountPath: /var/run/secrets/aistudio
+          readOnly: true
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: next-cache
+        emptyDir:
+          sizeLimit: 1Gi
+      - name: vertex
+        secret:
+          secretName: aistudio-qa-vertex
+          defaultMode: 0440
+      imagePullSecrets:
+        - name: harbor
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aistudio-qa-web
+  namespace: appdev
+  labels:
+    name: aistudio-qa-web
+    app: aistudio-qa
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    protocol: TCP
+    targetPort: http
+    name: http
+  selector:
+    name: aistudio-qa-web
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: aistudio-qa
+  namespace: appdev
+  annotations:
+    external-dns.alpha.kubernetes.io/ttl: "60"
+spec:
+  parentRefs:
+    - name: main-gateway
+      namespace: default
+      sectionName: aistudio-qa-mesd-https   # Gateway listener, added by the cluster operator
+  hostnames:
+    - "aistudio-qa.apps.mesd.k12.or.us"
+  rules:
+    # ⚠️ Every rule needs `timeouts` (ACCESS learned this the hard way): Envoy
+    # Gateway's default 15s request timeout would cut every AI answer. These
+    # paths stream answers (SSE) that can run for many minutes with thinking
+    # models and tool calls; the app sends keep-alive frames while it works.
+    - timeouts:
+        request: 900s
+      matches:
+        - path: { type: PathPrefix, value: /api/nexus }
+        - path: { type: PathPrefix, value: /api/assistant-architect }
+        - path: { type: PathPrefix, value: /api/v1 }
+        - path: { type: PathPrefix, value: /api/compare }
+        - path: { type: PathPrefix, value: /api/compare-models }
+        - path: { type: PathPrefix, value: /api/mcp }
+      backendRefs:
+        - name: aistudio-qa-web
+          port: 80
+    - timeouts:
+        request: 120s
+      matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - name: aistudio-qa-web
+          port: 80

@@ -12,18 +12,17 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
   specs run against Bedrock/preview models we don't use. Decide: a separate
   E2E database, or an MESD seed the specs pass against.
 - [ ] Get the full pre-push E2E suite passing (or know which specs need AWS).
-- [ ] The pre-push hook needs Node 22 (fails under Node 18 with
-  ERR_REQUIRE_ESM on `next-auth/jwt`). Add an `.nvmrc` with `22`, or have the
-  hook check the version first.
+- [x] The pre-push hook needs Node 22 (fails under Node 18 with
+  ERR_REQUIRE_ESM on `next-auth/jwt`): `.nvmrc` added, so `nvm use` in the
+  repo picks 22.
 - [ ] `tests/unit/lib/agent-workspace/command-executor-runtime.test.ts` fails
   locally ("env: node: No such file or directory"); environment only.
 
 ## Models and routing
 
-- [ ] Try the line-up in `scripts/db/mesd-model-catalog.sql` (Claude
+- [ ] Try the line-up in migration `901-mesd-model-catalog.sql` (Claude
   Haiku/Sonnet/Opus 5.5, GPT-6 Luna / 6.2 Sol / 6.3 Astra, Gemini 3.5
-  Flash-Lite / 4 Hydrogen / 4 Neon), then turn it into a 900+ migration so QA
-  and prod get the same catalog and router settings.
+  Flash-Lite / 4 Hydrogen / 4 Neon) before it reaches QA.
 - [ ] GPT-6 and Gemini 4 tiers rest on launch coverage, not a vendor spec
   table; confirm against the OpenAI and Google model pages. Gemini 4 Carbon
   (slower, deeper thinking) is the alternative high tier.
@@ -31,10 +30,19 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
   price pages.
 - [ ] Newer image models are available (`gpt-image-2`, Gemini Nano Banana
   2.1/3); the catalog keeps the ones verified to exist.
-- [ ] Claude 5.x rejects `temperature`, which the router classifier and Nexus
-  memory extraction/import send (`temperature: 0`); the classifier also forces
-  `tool_choice`, which Sonnet/Opus 5.5 reject. Fix before Claude can be the
-  judge (Gemini 3.5 Flash-Lite is the judge for now).
+- [x] The router classifier works with Claude 5.x as the judge
+  (`classifierCallOptions`: no `temperature`, no forced `tool_choice`, room for
+  thinking). Gemini 3.5 Flash-Lite stays the judge.
+- [ ] Nexus memory extraction/import still sends `temperature: 0`, which
+  Claude 5.x rejects (memory is off anyway; see Known upstream gaps).
+- [ ] Try Admin → Routing Review and the thumbs up/down on Nexus answers
+  (migration 903). Feedback on an answer streamed in the current session maps
+  to the conversation's latest answer, so the buttons show there only on the
+  last answer; answers loaded from history are matched exactly.
+- [ ] Admin → Activity Dashboard (upstream) lets admins open any Nexus
+  conversation and read every message in full, with the user's name. That is
+  broader than the preview-only rule chosen for Routing Review; decide whether
+  to restrict it.
 - [ ] Web fetch can't read www.multnomahesd.org: the site sits behind a
   Cloudflare bot challenge (`cf-mitigated: challenge`, HTTP 403 for any
   non-browser client). Ask the web team for a Cloudflare skip rule for AI
@@ -48,21 +56,54 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
   processing is required.
 - [ ] Confirm the appdev AWS account's BAA status (AWS Artifact), if any AWS
   service stays in use.
-- [ ] Decide retention: chat attachments and conversation history (days).
-- [ ] Decide what replaces Bedrock Guardrails and Comprehend PII checks.
+- [x] Retention decided: conversations 1 year, attachments 30 days (in the
+  QA/prod ConfigMaps).
+- [ ] Retention isn't enforced yet: upstream's sweep is an AWS Lambda. Run its
+  AWS-free core (`infra/lambdas/nexus-conversation-retention/sweep.ts`) as a
+  CronJob once file storage (Phase 3) exists.
+- [x] Input safety without AWS: local personal-identifier gate, then OpenAI
+  moderation (`SAFETY_PII_BLOCK`, `SAFETY_OPENAI_MODERATION`; see
+  `docs/features/k12-content-safety.md`).
+- [ ] MESD student ID format(s) for `SAFETY_STUDENT_ID_PATTERN`: district
+  SIS numbers, Oregon SSID? Until set, student IDs aren't caught.
+- [ ] Try the safety gate in Nexus: an SSN, "DOB: 4/12/2014", two parent
+  phone numbers should each be stopped with a notice; one email shouldn't.
+- [ ] Moderation adds about a second to each new message. If that's
+  noticeable, run it alongside the routing judge instead of before it.
+- [ ] Names and addresses aren't caught. Option: a Microsoft Presidio sidecar
+  (about 0.5–1 GB, 10–50 ms) that warns, with "send anyway".
+
+## CTA cluster (Phase 2)
+
+- [ ] Gateway listeners for `aistudio-qa.apps.mesd.k12.or.us` and
+  `aistudio.apps.mesd.k12.or.us` (cluster operator).
+- [ ] pgvector on appdev-pg-test / -prod: not in the `percona_postgres` role's
+  packages. Test it with pg_tde (`tde_heap` table, HNSW index, restart) on
+  test first.
+- [ ] Egress from the cluster to the Anthropic, OpenAI and Google endpoints.
+- [ ] First QA deploy: `./bin/deploy.sh qa --dry-run`, then for real
+  (`docs/guides/cta-cluster-deploy.md`).
+- [ ] After the first deploy, try `readOnlyRootFilesystem: true`.
+- [ ] Voice sessions end at the route's 900s timeout.
 
 ## Branding and admin
 
 - [ ] Logo upload needs object storage (Phase 3). Until then, put the file in
   `public/branding/` and set `BRANDING_LOGO_URL` to its path.
 - [ ] Sweep for leftover Peninsula / PSD text in pages we use.
-- [ ] QA/prod: the first admin needs a one-time role grant in the database.
-- [ ] Students: `lib/auth/default-role.ts` uses Peninsula's all-digit rule.
-  Switch to `students.mesd.k12.or.us` before students are allowed.
+- [ ] QA/prod: the first admin needs a one-time role grant in the database
+  (SQL in `docs/guides/cta-cluster-deploy.md`).
+- [ ] Students: when they're allowed, add `students.mesd.k12.or.us` to
+  `AUTH_GOOGLE_ALLOWED_DOMAINS`. `AUTH_STUDENT_EMAIL_DOMAINS` (already set)
+  gives them the student role.
 
 ## Known upstream gaps
 
 - [ ] Nexus memory extraction is hard-wired to Bedrock and gated by AWS
   Comprehend; it stays off until replaced.
-- [ ] Upstream migrations 049 and 053 log foreign-key errors on
-  `navigation_items` in a fresh local database.
+- [x] Upstream migrations 049, 053 and 083 inserted admin nav rows under a
+  parent row (id 11) a fresh database doesn't have. Now guarded, so a new
+  database migrates cleanly (all 178 files, verified on an empty database).
+- [x] `scripts/db/run-migrations.ts` split `DO $$ … $$;` blocks apart and
+  skipped the initial schema files; it now splits like psql and creates the
+  schema on an empty database.
