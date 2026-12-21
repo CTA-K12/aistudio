@@ -17,11 +17,11 @@ Every deploy after setup is one command: `./bin/deploy.sh qa` (or `prod`).
 
 ### 1. Cluster operator
 
-- **Gateway listeners** on `main-gateway`, like ACCESS's: `aistudio-qa-mesd-https`
+- **Gateway listeners** (done): `aistudio-qa-mesd-https`
   (hostname `aistudio-qa.apps.mesd.k12.or.us`) and `aistudio-mesd-https`
-  (`aistudio.apps.mesd.k12.or.us`), each with its cert-manager certificate and
-  `allowedRoutes` limited to the `appdev` namespace. The `sectionName` in
-  `.k8s/aistudio-<env>-deployment.yaml` must match the listener name.
+  (`aistudio.apps.mesd.k12.or.us`) on the ListenerSet `apps-2` in namespace
+  `default`, admitting routes from `appdev`. The HTTPRoute's `parentRefs` in
+  `.k8s/aistudio-<env>-deployment.yaml` name that ListenerSet and listener.
 - **pgvector on both Postgres servers.** The `percona_postgres` Ansible role
   installs server, contrib, pg_tde and pgaudit, but not pgvector, and AI
   Studio's migrations create `vector` columns. Add Percona's pgvector package

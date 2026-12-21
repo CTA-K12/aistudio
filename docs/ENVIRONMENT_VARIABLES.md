@@ -14,6 +14,8 @@ This document provides a comprehensive guide to all environment variables requir
 |----------|-------------|---------|----------|
 | `AUTH_URL` | The full URL where your app is hosted | `https://dev.yourdomain.com` | ✅ |
 | `AUTH_SECRET` | Secret for NextAuth.js session encryption | Generate with: `openssl rand -base64 32` | ✅ |
+| `MCP_TOKEN_ENCRYPTION_KEY` | Key for encrypting stored connector tokens. Local dev only, unless `MCP_TOKEN_KEY_SOURCE=env` (then 32+ characters) | `openssl rand -base64 32` | ❌ |
+| `MCP_TOKEN_KEY_SOURCE` | `env`: use `MCP_TOKEN_ENCRYPTION_KEY` in a deployment instead of AWS Secrets Manager (fork: CTA cluster) | `env` | ❌ |
 | `AUTH_COGNITO_CLIENT_ID` | AWS Cognito client ID | From Auth stack outputs | ✅ |
 | `AUTH_COGNITO_ISSUER` | AWS Cognito issuer URL | `https://cognito-idp.us-east-1.amazonaws.com/<pool-id>` | ✅ |
 | `OIDC_COOKIE_SECRET` | Dedicated oidc-provider cookie encryption/signing key; created and injected by `FrontendStackEcs` | Generate with: `openssl rand -base64 32` | ✅ in production |

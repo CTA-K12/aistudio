@@ -41,6 +41,7 @@ function defineTokenEncryptionAES256GCMSuite1Part1() {
     delete process.env.MCP_TOKEN_ENCRYPTION_KEY
     delete process.env.ENVIRONMENT
     delete process.env.IS_LOCAL_DEV
+    delete process.env.MCP_TOKEN_KEY_SOURCE
 
     // Verify the command passed to .send() is the expected type — fails loudly if the
     // implementation changes to call a different Secrets Manager API, instead of
@@ -316,6 +317,23 @@ function defineTokenEncryptionAES256GCMSuite1Part4() {describe("DEK env-var admi
       process.env.MCP_TOKEN_ENCRYPTION_KEY = LOCAL_KEY
       process.env.ENVIRONMENT = "prod"
       await expect(encryptToken("t")).rejects.toThrow(/only permitted in local dev.*prod/i)
+      expect(mockSend).not.toHaveBeenCalled()
+    })
+
+    it("uses the env key in a deployment with MCP_TOKEN_KEY_SOURCE=env (fork)", async () => {
+      process.env.MCP_TOKEN_ENCRYPTION_KEY = "k8s-secret-key-value-at-least-32-characters"
+      process.env.MCP_TOKEN_KEY_SOURCE = "env"
+      process.env.ENVIRONMENT = "prod"
+      const encrypted = await encryptToken("cluster-token")
+      expect(await decryptToken(encrypted)).toBe("cluster-token")
+      expect(mockSend).not.toHaveBeenCalled()
+    })
+
+    it("refuses MCP_TOKEN_KEY_SOURCE=env without a long enough key (fork)", async () => {
+      process.env.MCP_TOKEN_KEY_SOURCE = "env"
+      await expect(encryptToken("t")).rejects.toThrow(/at least 32/)
+      process.env.MCP_TOKEN_ENCRYPTION_KEY = "too-short"
+      await expect(encryptToken("t")).rejects.toThrow(/at least 32/)
       expect(mockSend).not.toHaveBeenCalled()
     })
 

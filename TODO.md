@@ -80,11 +80,12 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
 
 ## CTA cluster (Phase 2)
 
-- [ ] Gateway listeners for `aistudio-qa.apps.mesd.k12.or.us` and
+- [x] Gateway listeners for `aistudio-qa.apps.mesd.k12.or.us` and
   `aistudio.apps.mesd.k12.or.us` (cluster operator).
-- [ ] pgvector on appdev-pg-test / -prod: not in the `percona_postgres` role's
-  packages. Test it with pg_tde (`tde_heap` table, HNSW index, restart) on
-  test first.
+- [x] Databases, roles and extensions (vector, pg_trgm) on appdev-pg-test
+  and appdev-pg-prod (2026-12-21).
+- [ ] pgvector isn't in the `percona_postgres` Ansible role's packages: add it
+  there so a rebuilt server keeps it.
 - [ ] Egress from the cluster to the Anthropic, OpenAI and Google endpoints.
 - [ ] First QA deploy: `./bin/deploy.sh qa --dry-run`, then for real
   (`docs/guides/cta-cluster-deploy.md`).

@@ -12,6 +12,8 @@ metadata:
     app: aistudio-prod
 data:
   NODE_ENV: "production"
+  # Connector tokens are encrypted with MCP_TOKEN_ENCRYPTION_KEY (Secret), not AWS.
+  MCP_TOKEN_KEY_SOURCE: "env"
   AUTH_URL: "https://aistudio.apps.mesd.k12.or.us"
   NEXT_PUBLIC_APP_URL: "https://aistudio.apps.mesd.k12.or.us"
 

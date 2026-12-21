@@ -134,9 +134,12 @@ metadata:
     external-dns.alpha.kubernetes.io/ttl: "60"
 spec:
   parentRefs:
-    - name: main-gateway
+    # Listener on the cluster operator's ListenerSet apps-2 (namespace default).
+    - group: gateway.networking.k8s.io
+      kind: ListenerSet
+      name: apps-2
       namespace: default
-      sectionName: aistudio-mesd-https   # Gateway listener, added by the cluster operator
+      sectionName: aistudio-mesd-https
   hostnames:
     - "aistudio.apps.mesd.k12.or.us"
   rules:

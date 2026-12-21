@@ -5,7 +5,8 @@
  * connector credentials before database storage. Aurora at-rest encryption alone
  * is insufficient for token-level data protection.
  *
- * - Data Encryption Key (DEK) fetched from AWS Secrets Manager
+ * - Data Encryption Key (DEK) fetched from AWS Secrets Manager, or (fork:
+ *   MESD) derived from MCP_TOKEN_ENCRYPTION_KEY when MCP_TOKEN_KEY_SOURCE=env
  * - Key derived via HKDF-SHA-256 (NIST SP 800-56C) with domain separation
  * - In-process DEK cache with 5-minute TTL, concurrency-safe (single in-flight fetch)
  * - Store format: base64 JSON string containing { ver, iv, tag, data }
@@ -130,6 +131,9 @@ async function fetchAndCacheDEK(fetchGeneration: number): Promise<Buffer> {
   return key
 }
 
+/** Fork: shortest MCP_TOKEN_ENCRYPTION_KEY accepted with MCP_TOKEN_KEY_SOURCE=env. */
+const MIN_ENV_KEY_LENGTH = 32
+
 /**
  * Derives a DEK from a local env var (MCP_TOKEN_ENCRYPTION_KEY) using the same
  * HKDF flow as the Secrets Manager path. For local dev only — avoids requiring
@@ -175,6 +179,22 @@ async function getDEK(): Promise<Buffer> {
   // non-dev value throws and is forced onto the Secrets Manager path — and an explicit
   // non-dev ENVIRONMENT always wins over a stray NODE_ENV/IS_LOCAL_DEV marker.
   const localKey = process.env.MCP_TOKEN_ENCRYPTION_KEY
+
+  // Fork (MESD): deployments without AWS keep the key in a Kubernetes Secret.
+  // MCP_TOKEN_KEY_SOURCE=env is an explicit opt-in, so the local-dev guard
+  // below still catches a key that leaks into a deployment by accident.
+  if (process.env.MCP_TOKEN_KEY_SOURCE === "env") {
+    if (!localKey || localKey.length < MIN_ENV_KEY_LENGTH) {
+      throw new Error(
+        `MCP_TOKEN_KEY_SOURCE=env needs MCP_TOKEN_ENCRYPTION_KEY of at least ${MIN_ENV_KEY_LENGTH} ` +
+          "characters (openssl rand -base64 32)."
+      )
+    }
+    const key = deriveLocalDEK(localKey)
+    dekCache = { key, fetchedAt: Date.now() }
+    return key
+  }
+
   if (localKey) {
     const environment = process.env.ENVIRONMENT
     // A deployed runtime always sets ENVIRONMENT explicitly (dev/staging/prod). If it is
