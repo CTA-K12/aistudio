@@ -2,6 +2,7 @@ import { createLogger } from '@/lib/logger';
 import type { ProviderAdapter, ProviderCapabilities } from '../types';
 import { OpenAIAdapter } from './openai-adapter';
 import { ClaudeAdapter } from './claude-adapter';
+import { AnthropicAdapter } from './anthropic-adapter';
 import { GeminiAdapter } from './gemini-adapter';
 import { AzureAdapter } from './azure-adapter';
 import { LatimerAdapter } from './latimer-adapter';
@@ -12,6 +13,7 @@ const log = createLogger({ module: 'provider-adapters' });
 const adapters = new Map<string, ProviderAdapter>([
   ['openai', new OpenAIAdapter()],
   ['amazon-bedrock', new ClaudeAdapter()],
+  ['anthropic', new AnthropicAdapter()],
   ['google', new GeminiAdapter()],
   ['azure', new AzureAdapter()],
   ['latimer', new LatimerAdapter()]

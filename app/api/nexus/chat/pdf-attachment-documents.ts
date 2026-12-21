@@ -42,10 +42,15 @@ export const MAX_PDF_DOCUMENTS_TOTAL_BYTES = 24 * 1024 * 1024;
 /** Bedrock Converse accepts at most 5 documents per request. */
 export const MAX_PDF_DOCUMENTS = 5;
 
-/** Models verified to read PDF pages visually when the PDF is in the request. */
+/**
+ * Models that read PDF pages visually when the PDF is in the request: Claude
+ * 4.x/5.x on Bedrock (verified) or on the Anthropic API, whose PDF support is
+ * looser than Bedrock's (32MB/request), so the Bedrock caps above hold for both.
+ */
 export function modelReadsPdfDocuments(modelConfig: { provider: string; model_id: string }): boolean {
+  const provider = modelConfig.provider.toLowerCase();
   return (
-    modelConfig.provider.toLowerCase() === "amazon-bedrock" &&
+    (provider === "amazon-bedrock" || provider === "anthropic") &&
     /claude-(?:(?:opus|sonnet|haiku|fable)-[45]\b|[45]\b)/i.test(modelConfig.model_id)
   );
 }

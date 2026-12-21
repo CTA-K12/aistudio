@@ -228,6 +228,10 @@ export const Settings = {
     return getSetting('OPENAI_API_KEY')
   },
 
+  async getAnthropic() {
+    return getSetting('ANTHROPIC_API_KEY')
+  },
+
   async getLatimer() {
     return getSetting('LATIMER_API_KEY')
   },

@@ -6,6 +6,10 @@ This document provides a comprehensive guide to all environment variables requir
 
 ### Authentication Variables
 
+> `AUTH_PROVIDER` selects the identity provider: `cognito` (default; the Cognito
+> variables below) or `google` (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`,
+> `AUTH_GOOGLE_ALLOWED_DOMAINS` instead). See [guides/google-auth.md](./guides/google-auth.md).
+
 | Variable | Description | Example | Required |
 |----------|-------------|---------|----------|
 | `AUTH_URL` | The full URL where your app is hosted | `https://dev.yourdomain.com` | ✅ |
@@ -57,6 +61,7 @@ This document provides a comprehensive guide to all environment variables requir
 | Variable | Description | Example | Required |
 |----------|-------------|---------|----------|
 | `OPENAI_API_KEY` | OpenAI API key for GPT models | `sk-...` | ❌ (fallback) |
+| `ANTHROPIC_API_KEY` | Anthropic API key for Claude without Bedrock (provider `anthropic`) | `sk-ant-...` | ❌ (fallback) |
 | `GOOGLE_API_KEY` | Google AI API key for Gemini models | Your Google AI key | ❌ (fallback) |
 | `BEDROCK_ACCESS_KEY_ID` | AWS access key for Bedrock | AWS access key | ❌ (fallback) |
 | `BEDROCK_SECRET_ACCESS_KEY` | AWS secret key for Bedrock | AWS secret key | ❌ (fallback) |

@@ -67,6 +67,7 @@ next-env.d.ts
 
 # Local scratch / scripts/db/sync-from-dev.ts dump output (may contain dev data)
 /tmp/
+.memsearch
 
 # Python
 __pycache__/

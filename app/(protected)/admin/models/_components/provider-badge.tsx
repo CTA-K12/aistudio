@@ -10,7 +10,7 @@ import {
 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 
-type ProviderVariant = "default" | "openai" | "bedrock" | "google" | "azure"
+type ProviderVariant = "default" | "openai" | "bedrock" | "anthropic" | "google" | "azure"
 
 interface ProviderBadgeProps {
   provider: string
@@ -37,6 +37,11 @@ const providerConfig: Record<
     variant: "bedrock",
     icon: IconBrandAws,
   },
+  anthropic: {
+    label: "Anthropic",
+    variant: "anthropic",
+    icon: IconBrain,
+  },
   google: {
     label: "Google",
     variant: "google",
@@ -53,6 +58,7 @@ const variantStyles: Record<ProviderVariant, string> = {
   default: "bg-muted text-gray-800 hover:bg-muted",
   openai: "bg-emerald-100 text-emerald-800 hover:bg-emerald-100",
   bedrock: "bg-orange-100 text-orange-800 hover:bg-orange-100",
+  anthropic: "bg-amber-100 text-amber-900 hover:bg-amber-100",
   google: "bg-blue-100 text-blue-800 hover:bg-blue-100",
   azure: "bg-cyan-100 text-cyan-800 hover:bg-cyan-100",
 }
@@ -87,6 +93,7 @@ export const PROVIDER_OPTIONS = [
   { value: "openai", label: "OpenAI" },
   { value: "azure", label: "Azure OpenAI" },
   { value: "amazon-bedrock", label: "Amazon Bedrock" },
+  { value: "anthropic", label: "Anthropic" },
   { value: "google", label: "Google AI" },
   { value: "google-vertex", label: "Google Vertex AI" },
 ] as const

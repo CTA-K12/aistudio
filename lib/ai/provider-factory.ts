@@ -3,6 +3,7 @@ import { createAzure } from '@ai-sdk/azure';
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { Settings } from '@/lib/settings-manager';
 import { createGoogleModelProvider } from '@/lib/ai/google-provider';
+import { createAnthropicModelProvider } from '@/lib/ai/anthropic-provider';
 import { createBedrockOpenAIModel, isBedrockOpenAIModel } from '@/lib/ai/bedrock-openai';
 import { getBedrockCredentialProvider } from '@/lib/ai/bedrock-credentials';
 import { ErrorFactories } from '@/lib/error-utils';
@@ -44,6 +45,8 @@ export async function createProviderModel(provider: string, modelId: string): Pr
       return await createGoogleModel(modelId);
     case 'amazon-bedrock':
       return await createBedrockModel(modelId);
+    case 'anthropic':
+      return await createAnthropicModel(modelId);
     case 'azure':
       return await createAzureModel(modelId);
     case 'latimer':
@@ -133,6 +136,20 @@ async function createBedrockModel(modelId: string): Promise<LanguageModel> {
 }
 
 /**
+ * Anthropic Provider - Claude on Anthropic's own API (no Bedrock).
+ */
+async function createAnthropicModel(modelId: string): Promise<LanguageModel> {
+  try {
+    log.debug(`Creating Anthropic model: ${modelId}`);
+    const anthropic = await createAnthropicModelProvider();
+    return anthropic(modelId);
+  } catch (error) {
+    log.error('Failed to create Anthropic model', { modelId, error });
+    throw error;
+  }
+}
+
+/**
  * Azure OpenAI Provider
  */
 async function createAzureModel(modelId: string): Promise<LanguageModel> {
@@ -174,14 +191,14 @@ async function createLatimerModel(modelId: string): Promise<LanguageModel> {
  * Helper to validate if a provider is supported
  */
 export function isSupportedProvider(provider: string): boolean {
-  return ['openai', 'google', 'amazon-bedrock', 'azure', 'latimer'].includes(provider);
+  return ['openai', 'google', 'amazon-bedrock', 'anthropic', 'azure', 'latimer'].includes(provider);
 }
 
 /**
  * Get list of supported providers
  */
 export function getSupportedProviders(): string[] {
-  return ['openai', 'google', 'amazon-bedrock', 'azure', 'latimer'];
+  return ['openai', 'google', 'amazon-bedrock', 'anthropic', 'azure', 'latimer'];
 }
 
 /**

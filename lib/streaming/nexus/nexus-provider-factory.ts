@@ -237,6 +237,9 @@ const PROVIDER_ENHANCERS: Record<string, ProviderEnhancer> = {
   },
 };
 
+// Claude on the Anthropic API behaves like Claude on Bedrock.
+PROVIDER_ENHANCERS.anthropic = PROVIDER_ENHANCERS["amazon-bedrock"];
+
 function applyProviderEnhancements(
   capabilities: NexusModelCapabilities,
   provider: string,
@@ -318,6 +321,7 @@ const COST_ESTIMATES: Record<
     fallback: 0.000001,
   },
 };
+COST_ESTIMATES.anthropic = COST_ESTIMATES["amazon-bedrock"];
 
 function estimatedCostPerToken(provider: string, modelId: string): number {
   const normalized = provider.toLowerCase();
@@ -360,6 +364,7 @@ const CONTEXT_ESTIMATES: Record<
     fallback: 32000,
   },
 };
+CONTEXT_ESTIMATES.anthropic = CONTEXT_ESTIMATES["amazon-bedrock"];
 
 function estimatedContextWindow(provider: string, modelId: string): number {
   const normalized =
@@ -661,7 +666,7 @@ export class NexusProviderFactory {
     maxCost?: number;
     maxLatency?: number;
   }): Promise<{ provider: string; modelId: string; score: number }[]> {
-    const providers = ["openai", "google", "amazon-bedrock", "azure"];
+    const providers = ["openai", "google", "amazon-bedrock", "anthropic", "azure"];
     const recommendations: {
       provider: string;
       modelId: string;

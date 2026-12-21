@@ -1,10 +1,11 @@
 import { Settings } from "@/lib/settings-manager"
 import { createLogger } from "@/lib/logger"
 import { isGoogleConfigured } from "@/lib/ai/google-provider"
+import { isAnthropicConfigured } from "@/lib/ai/anthropic-provider"
 
 const log = createLogger({ module: "provider-credentials" })
 
-const ALL_CHAT_PROVIDERS = ["openai", "google", "amazon-bedrock", "azure", "latimer"] as const
+const ALL_CHAT_PROVIDERS = ["openai", "google", "amazon-bedrock", "anthropic", "azure", "latimer"] as const
 
 /**
  * Returns the lowercase provider identifiers whose credentials are configured
@@ -19,15 +20,17 @@ const ALL_CHAT_PROVIDERS = ["openai", "google", "amazon-bedrock", "azure", "lati
  */
 export async function getConfiguredChatProviders(): Promise<Set<string>> {
   try {
-    const [openAiKey, googleConfigured, azure, latimerKey] = await Promise.all([
+    const [openAiKey, googleConfigured, anthropicConfigured, azure, latimerKey] = await Promise.all([
       Settings.getOpenAI(),
       isGoogleConfigured(),
+      isAnthropicConfigured(),
       Settings.getAzureOpenAI(),
       Settings.getLatimer(),
     ])
     const configured = new Set<string>(["amazon-bedrock"])
     if (openAiKey?.trim()) configured.add("openai")
     if (googleConfigured) configured.add("google")
+    if (anthropicConfigured) configured.add("anthropic")
     if (azure.key?.trim() && azure.resourceName?.trim()) configured.add("azure")
     if (latimerKey?.trim()) configured.add("latimer")
     return configured

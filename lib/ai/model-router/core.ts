@@ -21,7 +21,7 @@ export interface ModelCapabilityRequirements {
   requiresVision?: boolean
 }
 
-const EXECUTABLE_PROVIDERS = new Set(["openai", "google", "amazon-bedrock", "azure", "latimer"])
+const EXECUTABLE_PROVIDERS = new Set(["openai", "google", "amazon-bedrock", "anthropic", "azure", "latimer"])
 
 export function inferModelFamily(model: Pick<RoutableModel, "provider" | "modelId">): ConcreteModelFamily | null {
   const value = `${model.provider} ${model.modelId}`.toLowerCase()

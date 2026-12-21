@@ -1,9 +1,15 @@
 import NextAuth from "next-auth"
 import Cognito from "next-auth/providers/cognito"
+import Google from "next-auth/providers/google"
 import type { Account, NextAuthConfig, Profile, User } from "next-auth"
 import type { JWT } from "next-auth/jwt"
 import { refreshAccessToken, shouldRefreshToken } from "@/lib/auth/token-refresh-client"
 import { createLogger } from "@/lib/auth/edge-logger"
+import {
+  allowedGoogleDomains,
+  checkGoogleProfile,
+  resolveAuthProvider,
+} from "@/lib/auth/auth-provider"
 
 /**
  * Fire-and-forget mirror of the user's Cognito refresh token to Secrets
@@ -44,6 +50,9 @@ function syncCognitoRefreshForAgentBackground(
   refreshToken: string | undefined,
 ): void {
   if (!email || !refreshToken) return
+  // The agent's data MCP server authenticates with Cognito tokens; a Google
+  // refresh token is useless to it and must not be copied anywhere.
+  if (resolveAuthProvider() !== "cognito") return
   if (typeof (globalThis as { EdgeRuntime?: unknown }).EdgeRuntime !== "undefined") return
   // REV-COR-247: route this failure through the edge logger like the rest of
   // auth.ts rather than console.error — auth.ts runs inside the Next.js runtime,
@@ -182,10 +191,42 @@ function initialCognitoToken(
   }
 }
 
+/**
+ * Initial token for direct Google sign-in.
+ *
+ * Google's ID and access tokens live one hour, and this deployment never uses
+ * them after sign-in (the scope is only `openid email profile`). So the app
+ * session lasts `SESSION_MAX_AGE` from sign-in, like a classic web-app
+ * session, and is never refreshed: when it ends the user signs in again,
+ * which is silent while their Google session is active.
+ */
+function initialGoogleToken(
+  account: Account,
+  profile: Profile | undefined,
+  user: User | undefined,
+  log: AuthLogger
+): JWT {
+  const lifetimeMs = resolveSessionMaxAge(process.env.SESSION_MAX_AGE) * 1000
+  return {
+    ...initialCognitoToken(account, profile, user, log),
+    refreshToken: undefined,
+    expiresAt: Date.now() + lifetimeMs,
+    tokenLifetimeMs: lifetimeMs,
+  }
+}
+
 async function refreshExistingJwt(
   token: JWT,
   log: AuthLogger
 ): Promise<JWT | null> {
+  if (resolveAuthProvider() === "google") {
+    // No refresh for Google sessions: valid until expiresAt, then sign in again.
+    if (typeof token.expiresAt === "number" && Date.now() > token.expiresAt) {
+      log.info("Google session ended - forcing re-authentication")
+      return null
+    }
+    return token
+  }
   if (!token.expiresAt) {
     log.warn("Token missing expiration time, allowing to continue")
     return token
@@ -239,36 +280,63 @@ async function refreshExistingJwt(
   }
 }
 
+function cognitoProvider() {
+  return Cognito({
+    name: "AI Studio",
+    clientId: process.env.AUTH_COGNITO_CLIENT_ID!,
+    clientSecret: process.env.AUTH_COGNITO_CLIENT_SECRET || "",
+    issuer: process.env.AUTH_COGNITO_ISSUER!,
+    wellKnown: `${process.env.AUTH_COGNITO_ISSUER}/.well-known/openid-configuration`,
+    authorization: {
+      params: {
+        scope: "openid email profile",
+        response_type: "code",
+        prompt: "login", // Force Cognito to show login screen and create new session
+        redirect_uri: process.env.AUTH_URL ? `${process.env.AUTH_URL}/api/auth/callback/cognito` : undefined,
+      },
+    },
+    client: {
+      token_endpoint_auth_method: "none",
+    },
+    checks: ["pkce", "state", "nonce"], // Enable PKCE, state and nonce checks (CSRF protection)
+    profile(profile) {
+      return {
+        id: profile.sub,
+        name: profile.name || profile.given_name || profile.family_name,
+        email: profile.email,
+        image: profile.picture,
+      }
+    },
+  })
+}
+
+/**
+ * Direct Google Workspace sign-in (`AUTH_PROVIDER=google`).
+ *
+ * No `prompt` and no offline access: Google shows its consent screen once per
+ * user, and after that a user already signed in to Google goes straight
+ * through. The app session is not tied to Google's one-hour tokens (see
+ * `initialGoogleToken`), so no refresh token is needed. `hd` only pre-selects
+ * the domain in Google's account picker when there is exactly one; the real
+ * domain check is `checkGoogleProfile` in the signIn callback.
+ */
+function googleProvider() {
+  const domains = allowedGoogleDomains()
+  return Google({
+    clientId: process.env.AUTH_GOOGLE_ID,
+    clientSecret: process.env.AUTH_GOOGLE_SECRET,
+    authorization: {
+      params: {
+        scope: "openid email profile",
+        ...(domains.length === 1 ? { hd: domains[0] } : {}),
+      },
+    },
+    checks: ["pkce", "state", "nonce"],
+  })
+}
+
 export const authConfig: NextAuthConfig = {
-  providers: [
-    Cognito({
-      name: "AI Studio",
-      clientId: process.env.AUTH_COGNITO_CLIENT_ID!,
-      clientSecret: process.env.AUTH_COGNITO_CLIENT_SECRET || "",
-      issuer: process.env.AUTH_COGNITO_ISSUER!,
-      wellKnown: `${process.env.AUTH_COGNITO_ISSUER}/.well-known/openid-configuration`,
-      authorization: {
-        params: {
-          scope: "openid email profile",
-          response_type: "code",
-          prompt: "login", // Force Cognito to show login screen and create new session
-          redirect_uri: process.env.AUTH_URL ? `${process.env.AUTH_URL}/api/auth/callback/cognito` : undefined,
-        },
-      },
-      client: {
-        token_endpoint_auth_method: "none",
-      },
-      checks: ["pkce", "state", "nonce"], // Enable PKCE, state and nonce checks (CSRF protection)
-      profile(profile) {
-        return {
-          id: profile.sub,
-          name: profile.name || profile.given_name || profile.family_name,
-          email: profile.email,
-          image: profile.picture,
-        }
-      },
-    })
-  ],
+  providers: [resolveAuthProvider() === "google" ? googleProvider() : cognitoProvider()],
   callbacks: {
     async jwt({ token, account, profile, user, trigger }) {
       const log = createLogger({
@@ -292,7 +360,9 @@ export const authConfig: NextAuthConfig = {
           hasIdToken: !!account.id_token,
           expiresAt: account.expires_at ? new Date(account.expires_at * 1000).toISOString() : 'unknown'
         })
-        return initialCognitoToken(account, profile, user, log)
+        return account.provider === "google"
+          ? initialGoogleToken(account, profile, user, log)
+          : initialCognitoToken(account, profile, user, log)
       }
 
       return refreshExistingJwt(token, log)
@@ -362,7 +432,11 @@ export const authConfig: NextAuthConfig = {
       // - Consider implementing token rotation for enhanced security
       session.accessToken = token.accessToken as string;
       session.idToken = token.idToken as string;
-      session.refreshToken = token.refreshToken as string;
+      // The Cognito refresh token is read by /agent-connect-data. Google
+      // sessions carry none (see initialGoogleToken).
+      if (resolveAuthProvider() === "cognito") {
+        session.refreshToken = token.refreshToken as string;
+      }
 
       log.debug("Session created successfully", {
         userId: session.user.id,
@@ -382,8 +456,17 @@ export const authConfig: NextAuthConfig = {
       else if (new URL(url).origin === baseUrl) return url
       return baseUrl + "/dashboard"
     },
-    async signIn() {
-      return true;
+    async signIn({ account, profile }) {
+      if (account?.provider !== "google") return true
+      const check = checkGoogleProfile(profile ?? {}, allowedGoogleDomains())
+      if (!check.allowed) {
+        createLogger({ context: "auth-sign-in" }).warn("Google sign-in refused", {
+          reason: check.reason,
+        })
+        // Sends the user to /auth/error?error=AccessDenied.
+        return false
+      }
+      return true
     },
   },
   pages: {

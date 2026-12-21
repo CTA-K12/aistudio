@@ -9,6 +9,7 @@ export const VALID_PROVIDERS = [
   "openai",
   "azure",
   "amazon-bedrock",
+  "anthropic",
   "google",
   "google-vertex",
 ] as const;

@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Image from "next/image";
-import { useSession, signIn } from "next-auth/react";
+import { useSession, signIn, getProviders } from "next-auth/react";
 import { useEffect, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { useBranding } from "@/contexts/branding-context";
@@ -17,9 +17,13 @@ function LandingPageContent() {
   const searchParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
   const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
   
-  const handleSignIn = () => {
-    // Use signIn function to skip the intermediate page
-    signIn('cognito', { callbackUrl });
+  const handleSignIn = async () => {
+    // The server configures exactly one provider (Cognito or Google, per
+    // AUTH_PROVIDER); ask it which, then sign in directly to skip NextAuth's
+    // intermediate provider-picker page.
+    const providers = await getProviders();
+    const providerId = providers ? Object.keys(providers)[0] : undefined;
+    await signIn(providerId ?? 'cognito', { callbackUrl });
   };
 
   useEffect(() => {

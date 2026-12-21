@@ -70,6 +70,7 @@ const commonSettings = [
   { key: "BEDROCK_REGION", category: "ai_providers", description: "AWS Bedrock region (e.g., us-east-1)", isSecret: false },
   { key: "GOOGLE_API_KEY", category: "ai_providers", description: "Google AI API key for Gemini models", isSecret: true },
   { key: "OPENAI_API_KEY", category: "ai_providers", description: "OpenAI API key for GPT models", isSecret: true },
+  { key: "ANTHROPIC_API_KEY", category: "ai_providers", description: "Anthropic API key for Claude models (direct, without Bedrock)", isSecret: true },
   { key: "LATIMER_API_KEY", category: "ai_providers", description: "Latimer.ai API key", isSecret: true },
   { key: "NEXUS_ROUTER_MODE", category: "ai", description: "Nexus model router mode: active, shadow, or off", isSecret: false },
   { key: "ASSISTANT_ARCHITECT_ROUTER_MODE", category: "ai", description: "Assistant Architect model router mode: active, shadow, or off", isSecret: false },

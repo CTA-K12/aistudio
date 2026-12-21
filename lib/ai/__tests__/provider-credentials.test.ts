@@ -4,6 +4,7 @@ const mockGetOpenAI = jest.fn()
 const mockGetGoogleAI = jest.fn()
 const mockGetAzureOpenAI = jest.fn()
 const mockGetLatimer = jest.fn()
+const mockGetAnthropic = jest.fn()
 
 jest.mock("@/lib/settings-manager", () => ({
   Settings: {
@@ -11,6 +12,7 @@ jest.mock("@/lib/settings-manager", () => ({
     getGoogleAI: () => mockGetGoogleAI(),
     getAzureOpenAI: () => mockGetAzureOpenAI(),
     getLatimer: () => mockGetLatimer(),
+    getAnthropic: () => mockGetAnthropic(),
   },
 }))
 jest.mock("@/lib/logger", () => ({
@@ -26,6 +28,7 @@ describe("getConfiguredChatProviders", () => {
     mockGetGoogleAI.mockResolvedValue(null)
     mockGetAzureOpenAI.mockResolvedValue({ key: null, endpoint: null, resourceName: null })
     mockGetLatimer.mockResolvedValue(null)
+    mockGetAnthropic.mockResolvedValue(null)
   })
 
   it("always includes amazon-bedrock even with no keys configured", async () => {
@@ -38,8 +41,9 @@ describe("getConfiguredChatProviders", () => {
     mockGetGoogleAI.mockResolvedValue("google-key")
     mockGetAzureOpenAI.mockResolvedValue({ key: "azure-key", endpoint: null, resourceName: "resource" })
     mockGetLatimer.mockResolvedValue("latimer-key")
+    mockGetAnthropic.mockResolvedValue("sk-ant-test")
     const configured = await getConfiguredChatProviders()
-    expect(configured).toEqual(new Set(["openai", "google", "amazon-bedrock", "azure", "latimer"]))
+    expect(configured).toEqual(new Set(["openai", "google", "amazon-bedrock", "anthropic", "azure", "latimer"]))
   })
 
   it("includes google without an API key when Vertex AI WIF is configured", async () => {
@@ -66,9 +70,11 @@ describe("getConfiguredChatProviders", () => {
   it("treats whitespace-only keys as not configured", async () => {
     mockGetOpenAI.mockResolvedValue("   ")
     mockGetGoogleAI.mockResolvedValue("   ")
+    mockGetAnthropic.mockResolvedValue("   ")
     const configured = await getConfiguredChatProviders()
     expect(configured.has("openai")).toBe(false)
     expect(configured.has("google")).toBe(false)
+    expect(configured.has("anthropic")).toBe(false)
   })
 
   it("requires both the Azure key and resource name", async () => {
@@ -80,6 +86,6 @@ describe("getConfiguredChatProviders", () => {
   it("fails open when the credential probe throws", async () => {
     mockGetOpenAI.mockRejectedValue(new Error("settings unavailable"))
     const configured = await getConfiguredChatProviders()
-    expect(configured).toEqual(new Set(["openai", "google", "amazon-bedrock", "azure", "latimer"]))
+    expect(configured).toEqual(new Set(["openai", "google", "amazon-bedrock", "anthropic", "azure", "latimer"]))
   })
 })

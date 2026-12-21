@@ -16,6 +16,10 @@ jest.mock('next-auth/providers/cognito', () => ({
   __esModule: true,
   default: jest.fn(() => ({})),
 }))
+jest.mock('next-auth/providers/google', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({})),
+}))
 
 // jest.setup.js globally mocks '@/auth'; load the REAL module here so we exercise
 // the actual resolveSessionMaxAge implementation.

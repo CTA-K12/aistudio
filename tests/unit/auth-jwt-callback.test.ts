@@ -19,6 +19,11 @@ jest.mock("next-auth/providers/cognito", () => ({
   default: jest.fn(() => ({})),
 }))
 
+jest.mock("next-auth/providers/google", () => ({
+  __esModule: true,
+  default: jest.fn(() => ({})),
+}))
+
 jest.mock("@/lib/auth/token-refresh-client", () => ({
   refreshAccessToken: (...args: unknown[]) =>
     refreshAccessTokenMock(...args),
@@ -149,6 +154,66 @@ describe("auth JWT lifecycle", () => {
     })
     await waitForSyncCall()
     expect(syncCognitoRefreshMock.mock.calls[0]).toEqual(["user@example.com", "refresh-2"])
+  })
+
+  describe("direct Google sign-in", () => {
+    const originalProvider = process.env.AUTH_PROVIDER
+    const originalMaxAge = process.env.SESSION_MAX_AGE
+
+    beforeEach(() => {
+      process.env.AUTH_PROVIDER = "google"
+      delete process.env.SESSION_MAX_AGE
+    })
+
+    afterEach(() => {
+      process.env.AUTH_PROVIDER = originalProvider
+      process.env.SESSION_MAX_AGE = originalMaxAge
+      if (originalProvider === undefined) delete process.env.AUTH_PROVIDER
+      if (originalMaxAge === undefined) delete process.env.SESSION_MAX_AGE
+    })
+
+    it("sizes the session from SESSION_MAX_AGE, not Google's one-hour token", async () => {
+      process.env.SESSION_MAX_AGE = "28800"
+      const issuedAt = Math.floor(Date.now() / 1000)
+      const before = Date.now()
+
+      const token = await runJwt({
+        account: {
+          access_token: "google-access",
+          expires_at: issuedAt + 3600,
+          id_token: idToken({
+            sub: "google-user-1",
+            email: "teacher@example.org",
+            email_verified: true,
+            hd: "example.org",
+            iat: issuedAt,
+          }),
+          provider: "google",
+          providerAccountId: "google-user-1",
+          type: "oidc",
+        },
+      })
+
+      expect(token).toMatchObject({ sub: "google-user-1", tokenLifetimeMs: 28_800_000 })
+      expect(token?.refreshToken).toBeUndefined()
+      expect(token?.expiresAt as number).toBeGreaterThanOrEqual(before + 28_800_000)
+      expect(syncCognitoRefreshMock).not.toHaveBeenCalled()
+    })
+
+    it("keeps a live session without trying to refresh it", async () => {
+      shouldRefreshTokenMock.mockReturnValue(true)
+      const token = { sub: "google-user-1", expiresAt: Date.now() + 60_000 }
+
+      await expect(runJwt({ token })).resolves.toEqual(token)
+      expect(refreshAccessTokenMock).not.toHaveBeenCalled()
+    })
+
+    it("ends an expired session so the user signs in again", async () => {
+      await expect(
+        runJwt({ token: { sub: "google-user-1", expiresAt: Date.now() - 1 } })
+      ).resolves.toBeNull()
+      expect(refreshAccessTokenMock).not.toHaveBeenCalled()
+    })
   })
 
   it("forces reauthentication when refresh is required but unavailable", async () => {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAuth } from "@/auth";
 import { createLogger, generateRequestId, startTimer } from "@/lib/logger";
 import { buildCognitoLogoutUrl } from "@/lib/auth/cognito-utils";
+import { resolveAuthProvider } from "@/lib/auth/auth-provider";
 
 export async function GET(request: NextRequest) {
   const requestId = generateRequestId();
@@ -20,6 +21,15 @@ export async function GET(request: NextRequest) {
     if (session) {
       log.debug("Session found, proceeding with sign out", { sessionId: (session as unknown as Record<string, unknown>)?.sub || "unknown" });
       
+      // Google has no relying-party logout endpoint: ending the app session
+      // is the whole sign-out, and the user stays signed in to Google itself.
+      if (resolveAuthProvider() === "google") {
+        await signOut({ redirect: false });
+        log.info("User signed out successfully");
+        timer({ status: "success" });
+        return NextResponse.redirect(new URL("/", request.url));
+      }
+
       // Build the Cognito logout URL first
       const cognitoLogoutUrl = buildCognitoLogoutUrl(request.nextUrl.origin);
       

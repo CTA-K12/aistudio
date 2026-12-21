@@ -16,6 +16,7 @@ import {
   VERTEX_LIVE_LOCATION,
   getGoogleGenAIOptions,
   isGoogleConfigured,
+  readVertexAdcConfig,
 } from "@/lib/ai/google-provider";
 import { __resetVertexWifCacheForTests } from "@/lib/ai/google-vertex-wif";
 
@@ -28,8 +29,10 @@ const VERTEX_ENV = {
 };
 const saved: Record<string, string | undefined> = {};
 
-function setEnv(values: Partial<typeof VERTEX_ENV>) {
-  for (const k of Object.keys(VERTEX_ENV)) {
+const MANAGED_KEYS = [...Object.keys(VERTEX_ENV), "GOOGLE_VERTEX_AUTH"];
+
+function setEnv(values: Record<string, string>) {
+  for (const k of MANAGED_KEYS) {
     if (!(k in saved)) saved[k] = process.env[k];
     delete process.env[k];
   }
@@ -97,6 +100,51 @@ describe("isGoogleConfigured", () => {
     mockGetGoogleAI.mockResolvedValue("  ");
     await expect(isGoogleConfigured()).resolves.toBe(false);
     mockGetGoogleAI.mockResolvedValue("local-dev-key");
+    await expect(isGoogleConfigured()).resolves.toBe(true);
+  });
+});
+
+describe("Vertex with Application Default Credentials (GOOGLE_VERTEX_AUTH=adc)", () => {
+  const ADC_ENV = { GOOGLE_VERTEX_AUTH: "adc", GOOGLE_VERTEX_PROJECT_ID: "example-aistudio" };
+
+  it("is off unless selected", () => {
+    expect(readVertexAdcConfig({ GOOGLE_VERTEX_PROJECT_ID: "example-aistudio" })).toBeNull();
+    expect(readVertexAdcConfig({ GOOGLE_VERTEX_AUTH: "ADC ", GOOGLE_VERTEX_PROJECT_ID: "p" })).toEqual({
+      projectId: "p",
+    });
+  });
+
+  it("fails closed when selected without a project", async () => {
+    setEnv({ GOOGLE_VERTEX_AUTH: "adc" });
+    mockGetGoogleAI.mockResolvedValue("local-dev-key");
+    await expect(getGoogleGenAIOptions("us")).rejects.toThrow(
+      "GOOGLE_VERTEX_AUTH=adc requires GOOGLE_VERTEX_PROJECT_ID"
+    );
+  });
+
+  it("returns Vertex options with default credentials, needing no AWS or API key", async () => {
+    setEnv(ADC_ENV);
+    const options = await getGoogleGenAIOptions("global");
+    expect(options).toEqual({
+      vertexai: true,
+      project: "example-aistudio",
+      location: "global",
+      googleAuthOptions: { scopes: ["https://www.googleapis.com/auth/cloud-platform"] },
+    });
+    expect(mockGetGoogleAI).not.toHaveBeenCalled();
+  });
+
+  it("wins over the AWS WIF variables when both are set", async () => {
+    setEnv({ ...VERTEX_ENV, ...ADC_ENV });
+    const options = await getGoogleGenAIOptions("us");
+    expect(options.googleAuthOptions).toEqual({
+      scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+    });
+  });
+
+  it("counts as configured without an API key", async () => {
+    setEnv(ADC_ENV);
+    mockGetGoogleAI.mockResolvedValue(null);
     await expect(isGoogleConfigured()).resolves.toBe(true);
   });
 });

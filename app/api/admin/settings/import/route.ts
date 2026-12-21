@@ -13,6 +13,7 @@ const IMPORTABLE_SETTINGS = [
   { key: "BEDROCK_REGION", category: "ai_providers", description: "AWS Bedrock region (e.g., us-east-1)", isSecret: false },
   { key: "GOOGLE_API_KEY", category: "ai_providers", description: "Google AI API key for Gemini models", isSecret: true },
   { key: "OPENAI_API_KEY", category: "ai_providers", description: "OpenAI API key for GPT models", isSecret: true },
+  { key: "ANTHROPIC_API_KEY", category: "ai_providers", description: "Anthropic API key for Claude models (direct, without Bedrock)", isSecret: true },
   { key: "LATIMER_API_KEY", category: "ai_providers", description: "Latimer.ai API key", isSecret: true },
   { key: "GOOGLE_VERTEX_PROJECT_ID", category: "ai_providers", description: "Google Cloud project ID for Vertex AI", isSecret: false },
   { key: "GOOGLE_VERTEX_LOCATION", category: "ai_providers", description: "Google Cloud location for Vertex AI", isSecret: false },

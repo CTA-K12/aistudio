@@ -72,10 +72,11 @@ export class MultiProviderOrchestrator {
   private providerHealthCache = new Map<string, ProviderHealth>();
   
   private fallbackChains = new Map<string, string[]>([
-    ['openai', ['azure', 'google', 'amazon-bedrock']],
-    ['google', ['openai', 'azure', 'amazon-bedrock']],
-    ['amazon-bedrock', ['openai', 'google', 'azure']],
-    ['azure', ['openai', 'google', 'amazon-bedrock']]
+    ['openai', ['azure', 'google', 'anthropic', 'amazon-bedrock']],
+    ['google', ['openai', 'azure', 'anthropic', 'amazon-bedrock']],
+    ['amazon-bedrock', ['anthropic', 'openai', 'google', 'azure']],
+    ['anthropic', ['amazon-bedrock', 'openai', 'google', 'azure']],
+    ['azure', ['openai', 'google', 'anthropic', 'amazon-bedrock']]
   ]);
   
   /**

@@ -1,6 +1,25 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createLogger, generateRequestId, startTimer } from '@/lib/logger';
+import { resolveAuthProvider } from '@/lib/auth/auth-provider';
+
+/**
+ * Where the browser goes after the app's cookies are cleared: Cognito's
+ * logout endpoint (ends the hosted-UI session too), or straight home for
+ * Google, which has no relying-party logout. Null when Cognito is selected but
+ * not configured.
+ */
+function resolveLogoutTarget(baseUrl: string): string | null {
+  if (resolveAuthProvider() === 'google') {
+    return new URL('/', baseUrl).toString();
+  }
+  const cognitoDomain = process.env.NEXT_PUBLIC_COGNITO_DOMAIN;
+  const clientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID;
+  if (!cognitoDomain || !clientId) return null;
+  // Use the exact logout URI that's configured in CDK (with trailing slash)
+  const logoutUri = `${baseUrl}/`;
+  return `https://${cognitoDomain}/logout?client_id=${clientId}&logout_uri=${encodeURIComponent(logoutUri)}`;
+}
 
 export async function GET() {
   const requestId = generateRequestId();
@@ -10,24 +29,16 @@ export async function GET() {
   log.info("GET /api/auth/federated-signout - Processing federated signout");
   
   try {
-    // Build Cognito logout URL first
-    const cognitoDomain = process.env.NEXT_PUBLIC_COGNITO_DOMAIN;
-    const clientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID;
     const baseUrl = process.env.AUTH_URL || 'http://localhost:3000';
-    
-    if (!cognitoDomain || !clientId) {
+    const logoutTarget = resolveLogoutTarget(baseUrl);
+    if (!logoutTarget) {
       log.error('Missing Cognito configuration for logout');
       timer({ status: "error", reason: "missing_config" });
       return NextResponse.redirect(new URL('/', baseUrl));
     }
-    
-    // Use the exact logout URI that's configured in CDK (with trailing slash)
-    const logoutUri = `${baseUrl}/`;
-    const cognitoLogoutUrl = `https://${cognitoDomain}/logout?client_id=${clientId}&logout_uri=${encodeURIComponent(logoutUri)}`;
-    
-    
+
     // Create redirect response and clear all auth cookies
-    const response = NextResponse.redirect(cognitoLogoutUrl);
+    const response = NextResponse.redirect(logoutTarget);
     
     // Clear NextAuth session cookies
     const cookieStore = await cookies();

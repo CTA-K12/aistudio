@@ -36,6 +36,7 @@ export async function createProviderNativeTools(
       providerTools = await createGoogleNativeTools(enabledTools)
       break
     case 'amazon-bedrock':
+    case 'anthropic':
       providerTools = await createBedrockNativeTools(enabledTools)
       break
     default:
@@ -183,7 +184,8 @@ export function providerSupportsNativeTools(provider: string, toolName: string):
     case 'google':
       return ['webSearch'].includes(toolName)
     case 'amazon-bedrock':
-      return false // No native tools via Bedrock SDK currently
+    case 'anthropic':
+      return false // No native Claude tools wired up yet
     default:
       return false
   }

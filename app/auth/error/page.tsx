@@ -33,7 +33,7 @@ function AuthErrorContent() {
         <CardContent className="space-y-4">
           <p className="text-muted-foreground">
             {error === 'Configuration' && 'There is a problem with the server configuration.'}
-            {error === 'AccessDenied' && 'You do not have permission to sign in.'}
+            {error === 'AccessDenied' && 'You do not have permission to sign in. Sign in with your organization account.'}
             {error === 'Verification' && 'The verification token has expired or has already been used.'}
             {error === 'CallbackRouteError' && 'There was an issue with the authentication callback. This often happens when you have an existing session.'}
             {(!error || !['Configuration', 'AccessDenied', 'Verification', 'CallbackRouteError'].includes(error)) && 
@@ -43,7 +43,7 @@ function AuthErrorContent() {
           {isSessionError && (
             <div className="bg-amber-50 border border-amber-200 p-3 rounded text-sm">
               <p className="text-amber-800">
-                This error often occurs when you have an active Cognito session that conflicts with the sign-in process. 
+                This error often occurs when you have an existing sign-in session that conflicts with the sign-in process. 
                 Try clearing your session and signing in again.
               </p>
             </div>

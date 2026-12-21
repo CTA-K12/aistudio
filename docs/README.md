@@ -58,6 +58,9 @@ TypeScript best practices, conventions, and guidelines for maintaining type safe
 #### [guides/auth-security-checklist.md](./guides/auth-security-checklist.md)
 OAuth and auth security review checklist for PRs modifying auth flows or token handling.
 
+#### [guides/google-auth.md](./guides/google-auth.md)
+Direct Google Workspace sign-in (`AUTH_PROVIDER=google`, no Cognito) and Claude on the Anthropic API (provider `anthropic`, no Bedrock).
+
 #### [guides/silent-failure-patterns.md](./guides/silent-failure-patterns.md)
 Catalog of silent failure patterns (Drizzle ORM, AI SDK v6, prototype pollution, SessionProvider).
 

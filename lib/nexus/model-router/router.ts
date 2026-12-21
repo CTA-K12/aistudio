@@ -34,7 +34,7 @@ const log = createLogger({ module: "nexus-model-router" })
 type NexusModelRow = Awaited<ReturnType<typeof getNexusEnabledModels>>[number]
 // Latimer is intentionally executable only through provider-neutral Standard/Auto
 // candidates; it is not exposed as one of the three Advanced model families.
-const EXECUTABLE_PROVIDERS = new Set(["openai", "google", "amazon-bedrock", "azure", "latimer"])
+const EXECUTABLE_PROVIDERS = new Set(["openai", "google", "amazon-bedrock", "anthropic", "azure", "latimer"])
 
 export const inferFamily = inferModelFamily
 export const inferTier = inferModelTier

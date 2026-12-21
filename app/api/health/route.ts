@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { validateDatabaseConnection } from "@/lib/db/drizzle-client"
 import { getServerSession } from "@/lib/auth/server-session"
+import { resolveAuthProvider } from "@/lib/auth/auth-provider"
 import { createLogger, generateRequestId, startTimer } from "@/lib/logger"
 
 interface HealthCheckResult {
@@ -49,7 +50,7 @@ interface HealthCheckResult {
 
 type HealthLogger = ReturnType<typeof createLogger>
 
-const REQUIRED_ENVIRONMENT_VARIABLES = [
+const COGNITO_ENVIRONMENT_VARIABLES = [
   "AUTH_URL",
   "AUTH_SECRET",
   "AUTH_COGNITO_CLIENT_ID",
@@ -59,6 +60,30 @@ const REQUIRED_ENVIRONMENT_VARIABLES = [
   "NEXT_PUBLIC_COGNITO_DOMAIN",
   "NEXT_PUBLIC_AWS_REGION",
 ]
+
+const GOOGLE_ENVIRONMENT_VARIABLES = [
+  "AUTH_URL",
+  "AUTH_SECRET",
+  "AUTH_GOOGLE_ID",
+  "AUTH_GOOGLE_SECRET",
+  "AUTH_GOOGLE_ALLOWED_DOMAINS",
+]
+
+function requiredEnvironmentVariables(): string[] {
+  return resolveAuthProvider() === "google"
+    ? GOOGLE_ENVIRONMENT_VARIABLES
+    : COGNITO_ENVIRONMENT_VARIABLES
+}
+
+function identityProviderConfigured(): boolean {
+  return resolveAuthProvider() === "google"
+    ? Boolean(
+        process.env.AUTH_GOOGLE_ID &&
+          process.env.AUTH_GOOGLE_SECRET &&
+          process.env.AUTH_GOOGLE_ALLOWED_DOMAINS
+      )
+    : Boolean(process.env.AUTH_COGNITO_CLIENT_ID)
+}
 
 function createHealthCheck(): HealthCheckResult {
   return {
@@ -87,7 +112,7 @@ function checkEnvironment(
   log: HealthLogger
 ): void {
   try {
-    const missingVariables = REQUIRED_ENVIRONMENT_VARIABLES.filter(
+    const missingVariables = requiredEnvironmentVariables().filter(
       (variable) => !process.env[variable]
     )
     const region =
@@ -106,10 +131,8 @@ function checkEnvironment(
       details: {
         hasAuthUrl: Boolean(process.env.AUTH_URL),
         hasAuthSecret: Boolean(process.env.AUTH_SECRET),
-        hasCognitoConfig: Boolean(
-          process.env.AUTH_COGNITO_CLIENT_ID &&
-            process.env.AUTH_COGNITO_ISSUER
-        ),
+        authProvider: resolveAuthProvider(),
+        hasIdentityProviderConfig: identityProviderConfigured(),
         hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
         hasDbHost: Boolean(process.env.DB_HOST),
         dbConfigured: Boolean(
@@ -135,7 +158,7 @@ async function checkAuthentication(
   healthCheck: HealthCheckResult,
   log: HealthLogger
 ): Promise<void> {
-  if (!process.env.AUTH_SECRET || !process.env.AUTH_COGNITO_CLIENT_ID) {
+  if (!process.env.AUTH_SECRET || !identityProviderConfigured()) {
     healthCheck.checks.authentication = {
       status: "unhealthy",
       authConfigured: false,
