@@ -109,3 +109,11 @@ processes. Browser uploads also need a CORS rule on the bucket for
 To typecheck the worker with upstream's Lambda types, install infra's own
 dependencies first (`cd infra && bun install --frozen-lockfile`), then run
 `bunx tsc -p infra/cluster/content-worker/tsconfig.json`.
+
+## PDF support in the image
+
+`pdf-parse` needs `@napi-rs/canvas`, which Next's file tracing does not copy
+into the standalone build. QA v1.0.2 shipped without it, and every PDF failed
+with "DOMMatrix is not defined". `next.config.mjs` now includes it, and the
+Dockerfile's final stage reads a small PDF (`scripts/check-pdf-runtime.cjs`), so
+an image that cannot read PDFs fails to build.

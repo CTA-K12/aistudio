@@ -66,6 +66,11 @@ const nextConfig = {
       './node_modules/node-gyp-build/**/*',
       './node_modules/ws/**/*',
       './node_modules/@google/genai/**/*',
+      // Fork (CTA): pdf-parse loads its canvas binding and pdf.js worker file
+      // in ways tracing misses; without them every PDF fails in the image.
+      './node_modules/pdf-parse/**/*',
+      './node_modules/@napi-rs/canvas/**/*',
+      './node_modules/@napi-rs/canvas-linux-*/**/*',
     ],
   },
   typescript: {

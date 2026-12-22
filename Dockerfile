@@ -166,6 +166,11 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone/content-worker-b
 # upgrade handling for /api/nexus/voice
 COPY --from=builder --chown=nextjs:nodejs /app/voice-server.js ./voice-server.js
 
+# Fork (CTA): read a PDF with the packages that actually ship. Must run in this
+# stage; the builder's full node_modules would hide a missing one.
+RUN --mount=type=bind,from=builder,source=/app/scripts/check-pdf-runtime.cjs,target=/tmp/check-pdf-runtime.cjs \
+    node /tmp/check-pdf-runtime.cjs /app
+
 # Copy entrypoint script for fixing volume permissions at runtime (issue #509)
 # ECS volumes mount as root-owned, so entrypoint fixes ownership before starting app
 # The entrypoint runs as root, fixes permissions, then switches to nextjs user via su-exec
