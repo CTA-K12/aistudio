@@ -48,7 +48,7 @@ spec:
       terminationGracePeriodSeconds: 120
       containers:
       - name: aistudio-qa-web
-        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-qa:v0.1.0
+        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-qa:v1.0.0
         command: ["node", "voice-server.js"]
         securityContext:
           allowPrivilegeEscalation: false

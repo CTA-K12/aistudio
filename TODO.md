@@ -86,9 +86,15 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
   and appdev-pg-prod (2026-12-21).
 - [ ] pgvector isn't in the `percona_postgres` Ansible role's packages: add it
   there so a rebuilt server keeps it.
-- [ ] Egress from the cluster to the Anthropic, OpenAI and Google endpoints.
-- [ ] First QA deploy: `./bin/deploy.sh qa --dry-run`, then for real
-  (`docs/guides/cta-cluster-deploy.md`).
+- [x] Egress: no outbound blocks on the cluster (2026-12-21).
+- [ ] Rotate the QA Anthropic API key (its value was printed into a Claude
+  session on 2026-12-21), then update BitWarden and the QA Secret.
+- [ ] QA and prod share one Vertex key and project (decided 2026-12-21).
+  Revisit if QA use eats into prod's Vertex quota: a separate prod service
+  account, or a prod project.
+- [x] First QA deploy (2026-12-21, v1.0.0): 178/178 migrations, route
+  accepted on ListenerSet apps-2. Building on a Mac needs Docker Desktop's
+  Rosetta emulation on and ~16 GB for the Docker VM (build heap 6 GB).
 - [ ] After the first deploy, try `readOnlyRootFilesystem: true`.
 - [ ] Voice sessions end at the route's 900s timeout.
 

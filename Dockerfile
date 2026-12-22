@@ -78,7 +78,11 @@ ENV RDS_SECRET_ARN=${RDS_SECRET_ARN}
 # Build with cache mount for Next.js build artifacts
 # next is invoked directly from node_modules/.bin — bun not needed at build stage
 # --webpack: Next.js 16 defaults to Turbopack but project has webpack config (externals, cache)
+# Heap for the build only (fork: CTA). Node's default (~2 GB) runs out on this
+# app; the build machine or Docker VM needs a few GB more than this.
+ARG NEXT_BUILD_HEAP_MB=6144
 RUN --mount=type=cache,target=/app/.next/cache \
+    NODE_OPTIONS="--max-old-space-size=${NEXT_BUILD_HEAP_MB}" \
     node_modules/.bin/next build --webpack
 
 # Bundle the voice AND Atrium-collab WebSocket handlers as self-contained CJS
