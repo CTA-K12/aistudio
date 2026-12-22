@@ -1,0 +1,84 @@
+# CTA fork: tests on every push to main.
+#
+# Upstream's ci.yml runs only on pull requests. The fork pushes straight to
+# main, so without this file nothing would run on GitHub. It covers what the
+# fork deploys: the app and the content worker. ci.yml stays as upstream has it.
+#
+# The Playwright browser suite is not here: it needs seeded data and provider
+# keys. Run it locally with `bun run test:e2e:local`.
+name: CTA CI
+
+on:
+  push:
+    branches: [ "main" ]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "openwiki/**"
+  workflow_dispatch:
+
+# A newer push replaces the run still in progress.
+concurrency:
+  group: cta-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Setup Node.js
+      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      with:
+        node-version: "22"
+
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      with:
+        bun-version: "1.4.x"
+
+    - name: Install dependencies
+      run: bun install --frozen-lockfile
+
+    # These Lambdas resolve their AWS SDK packages from their own package.json
+    # (same steps as ci.yml).
+    - name: Install agent-router dependencies
+      working-directory: infra/lambdas/agent-router
+      run: bun install --frozen-lockfile
+
+    - name: Install agent-cron dependencies
+      working-directory: infra/lambdas/agent-cron
+      run: bun install --frozen-lockfile
+
+    - name: Lint
+      run: bun run lint
+
+    - name: Type check
+      run: bun run typecheck
+
+    - name: Unit tests
+      run: bun run test:ci
+      env:
+        CI: true
+
+    # The content worker is outside the root type check, and takes some types
+    # from infra's packages.
+    - name: Install infra dependencies
+      working-directory: infra
+      run: bun install --frozen-lockfile
+
+    - name: Type check the content worker
+      run: bunx tsc --noEmit -p infra/cluster/content-worker/tsconfig.json
+
+    - name: Bundle the content worker
+      run: node scripts/build-content-worker.mjs --outfile "$RUNNER_TEMP/content-worker-bundle.cjs"

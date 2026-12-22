@@ -7,11 +7,15 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
 
 - [ ] **E2E / test database model setup.** `scripts/db/seed-local.sql` deletes
   every `ai_models` row and reloads upstream's (Peninsula's) list, and the
-  pre-push hook (`scripts/test/e2e-local.sh`) runs that seed. So a push wipes
+  browser suite (`scripts/test/e2e-local.sh`) runs that seed. So a run wipes
   the local MESD catalog (re-apply with `bun run db:mesd-models`), and the E2E
   specs run against Bedrock/preview models we don't use. Decide: a separate
   E2E database, or an MESD seed the specs pass against.
-- [ ] Get the full pre-push E2E suite passing (or know which specs need AWS).
+- [ ] Get the full browser (E2E) suite passing, or know which specs need AWS.
+  Known failure 2026-12-22: `admin-model-default-reasoning` (all 3 attempts).
+- [x] Browser suite is opt-in on push (`RUN_E2E=1 git push`, or
+  `bun run test:e2e:local`); GitHub runs lint, types and unit tests on pushes
+  to main (`.github/workflows/cta-ci.yml`).
 - [x] The pre-push hook needs Node 22 (fails under Node 18 with
   ERR_REQUIRE_ESM on `next-auth/jwt`): `.nvmrc` added, so `nvm use` in the
   repo picks 22.

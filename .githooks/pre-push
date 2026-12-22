@@ -9,7 +9,17 @@
 # See scripts/test/e2e-local.sh.
 #
 # Bypass one push intentionally: SKIP_E2E=1 git push
+#
+# CTA fork: the suite is opt-in. A plain `git push` skips it; GitHub runs lint,
+# types and unit tests on main (.github/workflows/cta-ci.yml). To run it:
+#   RUN_E2E=1 git push        before this push
+#   bun run test:e2e:local    without pushing
 set -uo pipefail
+
+if [ "${RUN_E2E:-}" != "1" ]; then
+  echo "pre-push: browser tests skipped (RUN_E2E=1 git push runs them)"
+  exit 0
+fi
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 
