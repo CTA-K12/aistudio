@@ -48,7 +48,7 @@ spec:
       terminationGracePeriodSeconds: 120
       containers:
       - name: aistudio-qa-web
-        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-qa:v1.0.1
+        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-qa:v1.0.2
         command: ["node", "voice-server.js"]
         securityContext:
           allowPrivilegeEscalation: false
@@ -146,7 +146,7 @@ spec:
       terminationGracePeriodSeconds: 300
       containers:
       - name: aistudio-qa-content-worker
-        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-qa:v1.0.1
+        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-qa:v1.0.2
         command: ["node", "content-worker-bundle.cjs"]
         securityContext:
           allowPrivilegeEscalation: false
