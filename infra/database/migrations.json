@@ -186,6 +186,7 @@
     "900-anthropic-api-key-setting.sql",
     "901-mesd-model-catalog.sql",
     "902-neutral-default-logo.sql",
-    "903-nexus-message-feedback.sql"
+    "903-nexus-message-feedback.sql",
+    "904-mesd-branding-settings.sql"
   ]
 }
