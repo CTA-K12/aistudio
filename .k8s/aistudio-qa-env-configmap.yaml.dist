@@ -47,4 +47,10 @@ data:
   NEXUS_CONVERSATION_RETENTION_DAYS: "365"
   NEXUS_ATTACHMENT_RETENTION_DAYS: "30"
 
+  # File storage: an S3 bucket in the AppDev AWS account (docs/guides/
+  # cta-object-storage.md). Uncomment once the bucket exists; the IAM user's
+  # keys go in the Secret.
+  # AWS_REGION: "us-west-2"
+  # DOCUMENTS_BUCKET_NAME: "cta-appdev-aistudio-qa-documents"
+
   LOG_LEVEL: "info"

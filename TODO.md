@@ -49,12 +49,13 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
 
 ## Privacy and compliance
 
-- [ ] Confirm whether the Google HIPAA BAA covers Google Cloud / Vertex AI.
+- [x] HIPAA: AI Studio is not meant to be HIPAA compliant (decided
+  2026-12-21; there is no OpenAI BAA). Vendor and AWS BAAs aren't needed.
+  Staff are trained not to enter student/staff personal data, and the safety
+  gate backs that up.
 - [ ] Vertex AI: turn off prompt caching for the project (zero data retention).
 - [ ] Gemini uses Vertex's `global` endpoint; decide whether US-only
   processing is required.
-- [ ] Confirm the appdev AWS account's BAA status (AWS Artifact), if any AWS
-  service stays in use.
 - [x] Retention decided: conversations 1 year, attachments 30 days (in the
   QA/prod ConfigMaps).
 - [ ] Retention isn't enforced yet: upstream's sweep is an AWS Lambda. Run its
@@ -95,6 +96,10 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
 - [x] First QA deploy (2026-12-21, v1.0.0): 178/178 migrations, route
   accepted on ListenerSet apps-2. Building on a Mac needs Docker Desktop's
   Rosetta emulation on and ~16 GB for the Docker VM (build heap 6 GB).
+- [ ] File storage: an S3 bucket per environment in the AppDev AWS account
+  (decided 2026-12-21; the worker disks can't hold a Longhorn-backed store).
+  Upstream's S3 code works unchanged. Setup and settings:
+  `docs/guides/cta-object-storage.md`.
 - [ ] After the first deploy, try `readOnlyRootFilesystem: true`.
 - [ ] Voice sessions end at the route's 900s timeout.
 
@@ -111,8 +116,12 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
 
 ## Known upstream gaps
 
-- [ ] Nexus memory extraction is hard-wired to Bedrock and gated by AWS
-  Comprehend; it stays off until replaced.
+- [ ] Nexus memory is hard-wired to Bedrock (Titan embeddings, extraction
+  model) and AWS Comprehend, but it is **on**: migration 162 seeds
+  `NEXUS_MEMORY_ENABLED=true`. Turn it off until replaced.
+- [ ] AWS dependency audit (2026-12-21): see
+  `docs/guides/cta-aws-dependency-audit.md` for every feature that needs
+  AWS on the cluster and the fix for each.
 - [x] Upstream migrations 049, 053 and 083 inserted admin nav rows under a
   parent row (id 11) a fresh database doesn't have. Now guarded, so a new
   database migrates cleanly (all 178 files, verified on an empty database).

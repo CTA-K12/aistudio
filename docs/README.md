@@ -64,6 +64,12 @@ Direct Google Workspace sign-in (`AUTH_PROVIDER=google`, no Cognito) and Claude 
 #### [guides/cta-cluster-deploy.md](./guides/cta-cluster-deploy.md)
 Deploying to the CTA on-prem Kubernetes cluster (QA and prod): one-time database, Secret and Gateway setup, and `bin/deploy.sh`.
 
+#### [guides/cta-object-storage.md](./guides/cta-object-storage.md)
+File storage on the CTA cluster: an S3 bucket per environment in the AppDev AWS account, how to set it up, and the app settings.
+
+#### [guides/cta-aws-dependency-audit.md](./guides/cta-aws-dependency-audit.md)
+Which features need AWS on the CTA cluster, what users see, and the fix for each (audit of 2026-12-21).
+
 #### [guides/silent-failure-patterns.md](./guides/silent-failure-patterns.md)
 Catalog of silent failure patterns (Drizzle ORM, AI SDK v6, prototype pollution, SessionProvider).
 
