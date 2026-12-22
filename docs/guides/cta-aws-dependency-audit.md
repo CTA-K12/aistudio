@@ -62,3 +62,14 @@ agent workspace use a second bucket (`AGENT_WORKSPACE_BUCKET`), not set up.
 
 Also: with no AWS credentials, each AWS SDK call probes for credentials
 (instance metadata) before failing, so failures can take a few seconds.
+
+## Fixed since the audit
+
+- 2026-12-21: file storage on S3 (see `cta-object-storage.md`). Atrium,
+  logo upload, image and document generation, repository delete work.
+- 2026-12-22: embeddings on OpenAI `text-embedding-3-small` (migration 907).
+  Repository search (1536 dimensions), the Decision Capture graph and Nexus
+  memory (512, via `lib/ai/openai-embedding.ts`) no longer need Bedrock.
+  Text items are embedded when saved (`lib/repositories/legacy-chunk-embeddings.ts`),
+  and `EMBEDDING_MAX_SIMILARITY_THRESHOLD` (0.3) caps search's Titan-era 0.7
+  cutoff. Memory still needs its extraction model and Comprehend replaced.

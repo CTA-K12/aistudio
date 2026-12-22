@@ -189,6 +189,7 @@
     "903-nexus-message-feedback.sql",
     "904-mesd-branding-settings.sql",
     "905-aws-region-from-environment.sql",
-    "906-standard-navigation.sql"
+    "906-standard-navigation.sql",
+    "907-openai-embeddings.sql"
   ]
 }

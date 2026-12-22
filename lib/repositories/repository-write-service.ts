@@ -20,6 +20,7 @@ import {
   getContentPlatformConfig,
   isCanonicalRepositoryUploadActive,
 } from "@/lib/repositories/content-platform/config";
+import { embedRepositoryItemChunks } from "@/lib/repositories/legacy-chunk-embeddings";
 import { createLogger } from "@/lib/logger";
 import { ErrorFactories } from "@/lib/error-utils";
 import type { SelectRepositoryItem } from "@/lib/db/types";
@@ -259,6 +260,11 @@ export async function createRepositoryTextItem(
 
     return newItem.id;
   }, input.callerAction);
+
+  // Fork (CTA): upstream embeds this chunk only in an AWS Lambda.
+  if (!canonicalCutover) {
+    await embedRepositoryItemChunks(itemId);
+  }
 
   // Inline text previously bypassed the canonical pipeline entirely. Keep the
   // legacy row for rollback, but shadow-write a repository-scoped text object so

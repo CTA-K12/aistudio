@@ -11,6 +11,10 @@ jest.mock("@/lib/ai-helpers", () => ({
 jest.mock("@/lib/logger", () => ({
   createLogger: () => ({ warn: mockWarn }),
 }))
+// Fork (CTA): vectorSearch reads EMBEDDING_MAX_SIMILARITY_THRESHOLD; unset here.
+jest.mock("@/lib/settings-manager", () => ({
+  getSetting: async () => null,
+}))
 
 import { hybridSearch, vectorSearch } from "@/lib/repositories/search-service"
 

@@ -19,6 +19,7 @@ import {
   InvokeModelCommand,
 } from "@aws-sdk/client-bedrock-runtime"
 import { getSetting } from "@/lib/settings-manager"
+import { generateOpenAIEmbedding, isBedrockEmbeddingModel } from "@/lib/ai/openai-embedding"
 import { createLogger } from "@/lib/logger"
 
 /** Fixed dimensionality of the `graph_nodes.embedding` column. */
@@ -91,6 +92,14 @@ export async function generateGraphEmbedding(text: string): Promise<number[]> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), EMBED_TIMEOUT_MS)
   try {
+    // Fork (CTA): no Bedrock on the cluster; an OpenAI model id goes to OpenAI.
+    if (!isBedrockEmbeddingModel(modelId)) {
+      return await generateOpenAIEmbedding(trimmed.slice(0, MAX_INPUT_CHARS), {
+        modelId,
+        dimensions: GRAPH_EMBEDDING_DIMENSIONS,
+        abortSignal: controller.signal,
+      })
+    }
     const response = await getClient().send(
       new InvokeModelCommand({
         modelId,

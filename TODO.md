@@ -123,6 +123,12 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
 - [ ] Nexus memory is hard-wired to Bedrock (Titan embeddings, extraction
   model) and AWS Comprehend, but it is **on**: migration 162 seeds
   `NEXUS_MEMORY_ENABLED=true`. Turn it off until replaced.
+- [x] Embeddings on OpenAI text-embedding-3-small (2026-12-22, migration
+  907): repository search, Decision Capture, memory. Search cutoff capped at
+  0.3 (`EMBEDDING_MAX_SIMILARITY_THRESHOLD`); tune after real use.
+- [ ] Repository files and URLs: process in the app instead of the Lambda +
+  SQS path (reuse pdf-parse / mammoth / xlsx / cheerio). Also fixes Nexus
+  document attachments. Then OCR for scanned PDFs with a vision model.
 - [ ] AWS dependency audit (2026-12-21): see
   `docs/guides/cta-aws-dependency-audit.md` for every feature that needs
   AWS on the cluster and the fix for each.
