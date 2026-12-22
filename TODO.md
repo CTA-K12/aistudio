@@ -100,6 +100,10 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
   (decided 2026-12-21; the worker disks can't hold a Longhorn-backed store).
   Upstream's S3 code works unchanged. Setup and settings:
   `docs/guides/cta-object-storage.md`.
+- [ ] Atrium artifact previews need a separate sandbox origin
+  (`ATRIUM_SANDBOX_ORIGIN`; PSD serves `infra/sandbox-host/render.html` from
+  CloudFront). Until then artifacts don't preview; documents are unaffected.
+  Option: serve that page from its own hostname on the cluster.
 - [ ] After the first deploy, try `readOnlyRootFilesystem: true`.
 - [ ] Voice sessions end at the route's 900s timeout.
 
