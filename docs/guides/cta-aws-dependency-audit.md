@@ -73,3 +73,11 @@ Also: with no AWS credentials, each AWS SDK call probes for credentials
   Text items are embedded when saved (`lib/repositories/legacy-chunk-embeddings.ts`),
   and `EMBEDDING_MAX_SIMILARITY_THRESHOLD` (0.3) caps search's Titan-era 0.7
   cutoff. Memory still needs its extraction model and Comprehend replaced.
+- 2026-12-22: upstream's content platform runs on the cluster: the content
+  worker Deployment runs the `unified-content-processor` and
+  `embedding-generator` Lambdas, with a Postgres queue for SQS (migration
+  908, `cta-content-worker.md`). Repository files, URLs and text, Nexus
+  document attachments and assistant file inputs work; repositories report
+  "searchable" readiness. Not yet: OCR for scanned PDFs, image captions,
+  audio and video. The similarity cap now also applies to retrieval v2; the
+  save-time embedding of legacy text items from 907 is no longer used.

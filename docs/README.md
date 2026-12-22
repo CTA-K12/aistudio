@@ -67,6 +67,9 @@ Deploying to the CTA on-prem Kubernetes cluster (QA and prod): one-time database
 #### [guides/cta-object-storage.md](./guides/cta-object-storage.md)
 File storage on the CTA cluster: an S3 bucket per environment in the AppDev AWS account, how to set it up, and the app settings.
 
+#### [guides/cta-content-worker.md](./guides/cta-content-worker.md)
+Repository content processing on the CTA cluster: upstream's content Lambdas in a worker Deployment with a Postgres queue, settings, limits, and how to run it locally.
+
 #### [guides/cta-aws-dependency-audit.md](./guides/cta-aws-dependency-audit.md)
 Which features need AWS on the CTA cluster, what users see, and the fix for each (audit of 2026-12-21).
 

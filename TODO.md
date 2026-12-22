@@ -126,9 +126,17 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
 - [x] Embeddings on OpenAI text-embedding-3-small (2026-12-22, migration
   907): repository search, Decision Capture, memory. Search cutoff capped at
   0.3 (`EMBEDDING_MAX_SIMILARITY_THRESHOLD`); tune after real use.
-- [ ] Repository files and URLs: process in the app instead of the Lambda +
-  SQS path (reuse pdf-parse / mammoth / xlsx / cheerio). Also fixes Nexus
-  document attachments. Then OCR for scanned PDFs with a vision model.
+- [x] Repository files, URLs and text, Nexus document attachments and
+  assistant file inputs (2026-12-22, migration 908): upstream's content
+  platform on, its Lambdas run in the content-worker Deployment with a
+  Postgres queue (`docs/guides/cta-content-worker.md`).
+- [ ] Content worker in QA: add `s3:GetObjectTagging` and
+  `s3:PutObjectTagging` to both IAM users before deploying; delete the test
+  repositories made on the legacy path.
+- [ ] OCR for scanned PDFs and image captions with a vision model (behind the
+  worker's Textract/Bedrock stand-ins); audio and video through AssemblyAI.
+- [ ] Remove `lib/repositories/legacy-chunk-embeddings.ts` (907's save-time
+  embedding) once the legacy path is confirmed unused.
 - [ ] AWS dependency audit (2026-12-21): see
   `docs/guides/cta-aws-dependency-audit.md` for every feature that needs
   AWS on the cluster and the fix for each.

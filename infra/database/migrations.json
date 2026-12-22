@@ -190,6 +190,7 @@
     "904-mesd-branding-settings.sql",
     "905-aws-region-from-environment.sql",
     "906-standard-navigation.sql",
-    "907-openai-embeddings.sql"
+    "907-openai-embeddings.sql",
+    "908-content-worker.sql"
   ]
 }

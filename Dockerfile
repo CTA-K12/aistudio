@@ -98,10 +98,18 @@ RUN --mount=type=cache,target=/app/.next/cache \
 # Producing both in a single layer (the one that demonstrably IS copied) and
 # asserting both files exist makes a missing bundle a LOUD build failure instead
 # of a silent runtime one.
+#
+# Fork (CTA): the content worker bundle (upstream's content Lambdas for the
+# cluster, scripts/build-content-worker.mjs) is built in the same layer. Its
+# runtime externals, pdf-parse and sharp, must be in the standalone output.
 RUN node scripts/build-voice-ws-handler.mjs \
  && node scripts/build-collab-ws-handler.mjs \
+ && node scripts/build-content-worker.mjs \
  && test -f .next/standalone/ws-handler-bundle.cjs \
- && test -f .next/standalone/collab-handler-bundle.cjs
+ && test -f .next/standalone/collab-handler-bundle.cjs \
+ && test -f .next/standalone/content-worker-bundle.cjs \
+ && test -d .next/standalone/node_modules/pdf-parse \
+ && test -d .next/standalone/node_modules/sharp
 
 # ============================================================================
 # Stage 3: Production Runner
@@ -150,6 +158,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # from the builder it FAILS THE BUILD loudly instead of silently disabling collab.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone/ws-handler-bundle.cjs ./ws-handler-bundle.cjs
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone/collab-handler-bundle.cjs ./collab-handler-bundle.cjs
+# Fork (CTA): the content worker Deployment runs `node content-worker-bundle.cjs`.
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone/content-worker-bundle.cjs ./content-worker-bundle.cjs
 
 # Copy voice server wrapper for WebSocket support (issue #872)
 # voice-server.js wraps the Next.js standalone server.js to add WebSocket

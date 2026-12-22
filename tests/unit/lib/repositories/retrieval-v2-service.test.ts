@@ -24,6 +24,10 @@ jest.mock("@/lib/ai-helpers", () => ({
 jest.mock("@/lib/repositories/content-platform/config", () => ({
   getContentPlatformConfig: () => mockGetConfig(),
 }));
+// Fork (CTA): the similarity cap reads a setting; pass thresholds through here.
+jest.mock("@/lib/repositories/similarity-threshold", () => ({
+  capSimilarityThreshold: async (threshold: number) => threshold,
+}));
 jest.mock("@/lib/logger", () => ({
   createLogger: () => ({ warn: mockWarn }),
 }));

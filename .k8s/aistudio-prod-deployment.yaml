@@ -107,6 +107,77 @@ spec:
       imagePullSecrets:
         - name: harbor
 ---
+# Fork (CTA): repository content worker (infra/cluster/content-worker). Runs
+# upstream's content-processing and embedding Lambdas from the same image and
+# reads their work from Postgres (migration 908). No Service: it only makes
+# outbound calls (database, S3, OpenAI, URL fetches). Recreate, so two
+# workers never run the minute-by-minute maintenance at the same moment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aistudio-prod-content-worker
+  namespace: appdev
+  labels:
+    app: aistudio-prod
+    name: aistudio-prod-content-worker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: aistudio-prod
+      name: aistudio-prod-content-worker
+  template:
+    metadata:
+      labels:
+        app: aistudio-prod
+        name: aistudio-prod-content-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      # A large document can take minutes; the worker finishes it on SIGTERM.
+      # Anything cut off comes back when its queue lease ends.
+      terminationGracePeriodSeconds: 300
+      containers:
+      - name: aistudio-prod-content-worker
+        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-prod:v0.1.0
+        command: ["node", "content-worker-bundle.cjs"]
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        envFrom:
+        - configMapRef:
+            name: aistudio-prod-env
+        - secretRef:
+            name: aistudio-prod-secrets
+        env:
+        - name: DB_APPLICATION_NAME
+          value: aistudio-prod-content-worker
+        - name: DB_MAX_CONNECTIONS
+          value: "5"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 384Mi
+          limits:
+            memory: 2Gi
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 2Gi
+      imagePullSecrets:
+        - name: harbor
+---
 apiVersion: v1
 kind: Service
 metadata:

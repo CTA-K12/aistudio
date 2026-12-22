@@ -15,7 +15,8 @@
 #   2. tag and push both to Harbor
 #   3. bump the image tags in .k8s/aistudio-<env>-*.yaml
 #   4. run the migration Job and wait for it to succeed
-#   5. apply the Deployment/Service/HTTPRoute and wait for the rollout
+#   5. apply the web and content-worker Deployments, Service and HTTPRoute,
+#      and wait for both rollouts
 #
 # Version source of truth: the image tag in .k8s/aistudio-<env>-deployment.yaml.
 # One-time setup (database, ConfigMap, Secrets, Gateway listener) is in
@@ -63,6 +64,7 @@ MIGRATE_REMOTE="${REGISTRY}/aistudio-${ENV}-migrate"
 DEPLOY_FILE=".k8s/aistudio-${ENV}-deployment.yaml"
 MIGRATE_FILE=".k8s/aistudio-${ENV}-migrate-job.yaml"
 DEPLOY_NAME="aistudio-${ENV}-deployment"
+WORKER_NAME="aistudio-${ENV}-content-worker"
 MIGRATE_JOB="aistudio-${ENV}-migrate"
 
 for f in Dockerfile Dockerfile.migrate "$DEPLOY_FILE" "$MIGRATE_FILE"; do
@@ -191,6 +193,8 @@ echo ""
 info "Step 5/5 — Applying ${DEPLOY_FILE}..."
 run "${KUBECTL} apply -f \"${DEPLOY_FILE}\""
 run "${KUBECTL} -n ${NAMESPACE} rollout status deployment/${DEPLOY_NAME} --timeout=600s"
+# Fork (CTA): the repository content worker ships in the same file and image.
+run "${KUBECTL} -n ${NAMESPACE} rollout status deployment/${WORKER_NAME} --timeout=600s"
 success "Deploy complete — AI Studio ${ENV_UPPER} is running ${NEW_TAG} at ${APP_URL}"
 echo ""
 

@@ -2,6 +2,13 @@ import { SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { and, eq, lte } from "drizzle-orm";
 import { executeQuery } from "@/lib/db/drizzle-client";
 import { repositoryProcessingJobs } from "@/lib/db/schema";
+import {
+  CLUSTER_QUEUES,
+  clusterQueueName,
+  clusterQueueUrl,
+  enqueueClusterMessage,
+  isClusterQueueUrl,
+} from "@/lib/content-worker/queue";
 
 const sqs = new SQSClient({});
 
@@ -18,8 +25,11 @@ export interface ContentProcessingMessage {
 export async function dispatchContentProcessingJob(
   message: ContentProcessingMessage
 ): Promise<void> {
-  const queueUrl = process.env.CONTENT_PROCESSING_QUEUE_URL;
-  if (!queueUrl) throw new Error("CONTENT_PROCESSING_QUEUE_URL is not configured");
+  // Fork (CTA): with no SQS queue configured, the wake-up goes to the Postgres
+  // queue the cluster's content worker reads (lib/content-worker/queue.ts).
+  const queueUrl =
+    process.env.CONTENT_PROCESSING_QUEUE_URL ||
+    clusterQueueUrl(CLUSTER_QUEUES.contentProcessing);
 
   // Completion/shadow-write calls are replayable. Do not re-enqueue a running,
   // failed, cancelled, or already-succeeded job. A second eligibility check on
@@ -43,19 +53,26 @@ export async function dispatchContentProcessingJob(
   );
   if (!eligible) return;
 
-  await sqs.send(
-    new SendMessageCommand({
-      QueueUrl: queueUrl,
-      MessageBody: JSON.stringify(message),
-      MessageAttributes: {
-        jobId: { DataType: "String", StringValue: message.jobId },
-        itemVersionId: {
-          DataType: "String",
-          StringValue: message.itemVersionId,
+  if (isClusterQueueUrl(queueUrl)) {
+    await enqueueClusterMessage(
+      clusterQueueName(queueUrl),
+      JSON.stringify(message)
+    );
+  } else {
+    await sqs.send(
+      new SendMessageCommand({
+        QueueUrl: queueUrl,
+        MessageBody: JSON.stringify(message),
+        MessageAttributes: {
+          jobId: { DataType: "String", StringValue: message.jobId },
+          itemVersionId: {
+            DataType: "String",
+            StringValue: message.itemVersionId,
+          },
         },
-      },
-    })
-  );
+      })
+    );
+  }
   await executeQuery(
     (db) =>
       db

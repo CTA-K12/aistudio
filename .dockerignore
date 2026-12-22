@@ -57,6 +57,13 @@ docs
 
 # Infrastructure
 infra
+# Fork (CTA): the cluster content worker bundles these upstream Lambdas
+# (scripts/build-content-worker.mjs); everything else under infra stays out.
+!infra/cluster/content-worker
+!infra/lambdas/unified-content-processor
+!infra/lambdas/embedding-generator
+infra/lambdas/*/__tests__
+infra/lambdas/*/node_modules
 
 # Playwright
 .playwright-mcp

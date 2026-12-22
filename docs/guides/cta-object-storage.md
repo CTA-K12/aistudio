@@ -26,7 +26,9 @@ hold that. MinIO's community edition is also in maintenance mode.
   schedule). Actions: `s3:GetObject`, `s3:GetObjectVersion`,
   `s3:PutObject`, `s3:DeleteObject`, `s3:DeleteObjectVersion`,
   `s3:ListBucket`, `s3:ListBucketVersions`, `s3:AbortMultipartUpload`,
-  `s3:ListMultipartUploadParts`. No bucket creation: the app only creates a
+  `s3:ListMultipartUploadParts`, `s3:GetObjectTagging`, `s3:PutObjectTagging`
+  (the last two since 2026-12-22, for the content worker: repository uploads
+  are tagged until processed). No bucket creation: the app only creates a
   bucket when the one it's given doesn't exist.
 
 ## App configuration
@@ -59,6 +61,5 @@ After applying the ConfigMap and Secret and restarting the pod:
 4. Atrium: create a document, save a version, open the published page.
 5. Repositories: create one and delete it.
 
-Uploading files into repositories and attaching documents in Nexus still need
-their processing pipelines replaced (the audit's in-app replacements);
-storage alone doesn't fix those.
+Uploading files into repositories and attaching documents in Nexus also need
+the content worker (`cta-content-worker.md`).

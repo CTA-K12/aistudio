@@ -113,6 +113,8 @@
     "db:cleanup:e2e": "DATABASE_URL='postgresql://postgres:postgres@localhost:5432/aistudio' bun scripts/db/cleanup-e2e-content.ts",
     "dev:docker": "docker compose -f docker-compose.dev.yml up",
     "dev:local": "DATABASE_URL='postgresql://postgres:postgres@localhost:5432/aistudio' DB_SSL=false IS_LOCAL_DEV=true bun run server.ts",
+    "content-worker:build": "node scripts/build-content-worker.mjs",
+    "content-worker:local": "node scripts/build-content-worker.mjs --outfile node_modules/.cache/content-worker/content-worker-bundle.cjs && DATABASE_URL='postgresql://postgres:postgres@localhost:5432/aistudio' DB_SSL=false IS_LOCAL_DEV=true node --env-file-if-exists=.env.local node_modules/.cache/content-worker/content-worker-bundle.cjs",
     "dev:voice": "DATABASE_URL='postgresql://postgres:postgres@localhost:5432/aistudio' DB_SSL=false IS_LOCAL_DEV=true bun run server.ts"
   },
   "dependencies": {

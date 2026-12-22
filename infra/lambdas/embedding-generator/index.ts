@@ -113,7 +113,8 @@ async function getEmbeddingSettings(): Promise<EmbeddingSettings> {
     modelId: map['EMBEDDING_MODEL_ID'] ?? DEFAULT_EMBEDDING_MODEL_ID,
     dimensions,
     batchSize,
-    openAIKey: map['OPENAI_API_KEY'],
+    // Fork (CTA): the cluster keeps the OpenAI key in the environment.
+    openAIKey: map['OPENAI_API_KEY'] ?? process.env.OPENAI_API_KEY,
     bedrockAccessKey: map['BEDROCK_ACCESS_KEY_ID'],
     bedrockSecretKey: map['BEDROCK_SECRET_ACCESS_KEY'],
     bedrockRegion: map['BEDROCK_REGION'],

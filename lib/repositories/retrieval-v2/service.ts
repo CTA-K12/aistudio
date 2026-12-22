@@ -14,6 +14,7 @@ import {
   truncateToRepositoryTokens,
 } from "@/lib/repositories/content-platform/token-segmentation";
 import { parseRepositoryEmbeddingDescriptor } from "@/lib/repositories/embedding-configuration";
+import { capSimilarityThreshold } from "@/lib/repositories/similarity-threshold";
 import {
   applyRerankScores,
   diversifyBySource,
@@ -1213,11 +1214,13 @@ export async function retrieveRepositoryContent(
     repositoryIds,
     mode,
     limit,
-    threshold,
+    threshold: requestedThreshold,
     denseWeight,
     modalities,
   } = normalized;
   const config = await getContentPlatformConfig();
+  // Fork (CTA): cap the Titan-era cutoff for OpenAI embeddings.
+  const threshold = await capSimilarityThreshold(requestedThreshold);
   const authorized = await getAccessibleRepositoriesByCognitoSub(
     repositoryIds,
     request.userCognitoSub,

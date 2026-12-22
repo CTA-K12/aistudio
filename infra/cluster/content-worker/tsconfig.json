@@ -1,0 +1,19 @@
+{
+  // Typecheck the fork's content worker and the upstream Lambdas it imports.
+  // Needs infra's own dependencies (cd infra && bun install --frozen-lockfile),
+  // which provide the Textract and Bedrock Data Automation types. Run:
+  //   bunx tsc -p infra/cluster/content-worker/tsconfig.json
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "noEmit": true,
+    "types": ["node", "aws-lambda"],
+    "paths": {
+      "@/*": ["../../../*"],
+      "~/*": ["../../../*"]
+    }
+  },
+  "include": ["./**/*.ts", "../../../next-env.d.ts"],
+  // The root config excludes infra/; without this override nothing is checked.
+  "exclude": []
+}
