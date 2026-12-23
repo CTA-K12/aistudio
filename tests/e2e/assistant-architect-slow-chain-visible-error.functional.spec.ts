@@ -100,11 +100,52 @@ test.describe('Assistant Architect slow chain (#1698)', () => {
 
     await generate(page)
 
-    await expect(page.getByText(`Error: ${message}`).first()).toBeVisible({ timeout: 30_000 })
+    // Fork (CTA): a failed run shows the page's error box; the chat pane closes.
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Execution Error' })
+    ).toContainText(message, { timeout: 30_000 })
 
     await page.screenshot({
       path: '.verification/aa-1698-late-error-visible.png',
       fullPage: false,
     })
+  })
+
+  test('a refused run says why, and running again is still a run', async ({ page }) => {
+    const reason = 'Not sent: this looks like it contains several email addresses.'
+    let runs = 0
+    let chats = 0
+    await page.route('**/api/nexus/chat', async route => {
+      chats += 1
+      await route.abort()
+    })
+    await page.route('**/api/assistant-architect/execute', async route => {
+      runs += 1
+      if (runs === 1) {
+        await route.fulfill({ status: 400, json: { error: reason, code: 'CONTENT_BLOCKED' } })
+        return
+      }
+      await route.fulfill({
+        status: 200,
+        headers: { 'content-type': 'text/event-stream', 'X-Prompt-Count': '1' },
+        body: sse([
+          { type: 'start' },
+          { type: 'text-start', id: 't1' },
+          { type: 'text-delta', id: 't1', delta: ANSWER },
+          { type: 'text-end', id: 't1' },
+          { type: 'finish' },
+        ]),
+      })
+    })
+
+    await generate(page)
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Execution Error' })
+    ).toContainText(reason, { timeout: 30_000 })
+
+    await page.getByRole('button', { name: 'Generate' }).click()
+    await expect(page.getByText(ANSWER).first()).toBeVisible({ timeout: 30_000 })
+    expect(runs).toBe(2)
+    expect(chats).toBe(0)
   })
 })

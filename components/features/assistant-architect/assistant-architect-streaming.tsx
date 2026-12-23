@@ -72,6 +72,10 @@ import { processUnknownEvent } from '@/lib/streaming/graceful-degradation'
 import { sanitizeOptionLabel } from '@/lib/utils/sanitize-option-label'
 import { isConfirmationRequiredText } from '@/lib/agents/confirmation'
 import { meridianPortalClassName } from "@/lib/meridian/fonts"
+import {
+  failedRunMessage,
+  streamRequestErrorMessage
+} from "@/lib/assistant-architect/stream-request-error"
 
 const log = createLogger({ moduleName: 'assistant-architect-streaming' })
 
@@ -729,7 +733,7 @@ function createAssistantArchitectAdapter(
             status: response.status,
             mode: request.mode
           })
-          throw new Error(`Stream request failed: ${response.status}`)
+          throw new Error(await streamRequestErrorMessage(response))
         }
         captureAdapterResponseMetadata(response, adapterOptions, request.mode)
         yield* consumeAdapterStream(
@@ -971,19 +975,17 @@ function StreamingStateMonitor({
       if (previousRunning === true && !isRunning && !completionFiredRef.current) {
         completionFiredRef.current = true
 
-        // IMPORTANT: Switch to conversation mode BEFORE firing completion
-        hasCompletedExecutionRef.current = true
-
         const messages = threadState.messages
-        const lastMessage = messages[messages.length - 1]
+        const failure = failedRunMessage(messages[messages.length - 1])
 
-        // Check if last message has an error
-        if (lastMessage && 'error' in lastMessage && lastMessage.error) {
-          const errorMessage = typeof lastMessage.error === 'string'
-            ? lastMessage.error
-            : 'Execution failed'
-          onExecutionErrorRef.current(errorMessage)
+        // A failed run stays in execution mode, so running again sends the
+        // form's inputs. In conversation mode it would go to plain chat, without
+        // them. A failed follow-up keeps the results and shows its own error.
+        if (failure !== null && !hasCompletedExecutionRef.current) {
+          onExecutionErrorRef.current(failure)
         } else {
+          // IMPORTANT: Switch to conversation mode BEFORE firing completion
+          hasCompletedExecutionRef.current = true
           onExecutionCompleteRef.current()
         }
       }
