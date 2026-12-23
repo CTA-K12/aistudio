@@ -16,7 +16,11 @@ interface MessageLike {
 
 interface InlineAttachmentSafetyProcessor {
   isEnabled(): boolean | Promise<boolean>;
-  processInput(content: string, sessionId: string): Promise<ContentSafetyResult>;
+  processInput(
+    content: string,
+    sessionId: string,
+    options?: { documentTexts?: readonly string[] }
+  ): Promise<ContentSafetyResult>;
 }
 
 interface CanonicalizationResult<T extends MessageLike> {
@@ -328,7 +332,10 @@ export async function scanCanonicalInlineAttachments(input: {
   let totalProcessedBytes = 0;
   for (const location of locations) {
     const result = await runRequiredSecurityScan(
-      () => input.safetyProcessor.processInput(location.text, input.sessionId),
+      () =>
+        input.safetyProcessor.processInput(location.text, input.sessionId, {
+          documentTexts: [location.text],
+        }),
       input.onFailure,
       "Attachment privacy scan failed; the attachment was not processed"
     );

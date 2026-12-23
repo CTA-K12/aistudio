@@ -117,11 +117,12 @@ interface OutputSafetyCheckResult {
  */
 function extractTextFromUIMessage(
   message: { parts?: Array<{ type: string; text?: string; content?: unknown; data?: unknown }> }
-): string {
+): { text: string; documentTexts: string[] } {
   if (!message.parts || !Array.isArray(message.parts)) {
-    return '';
+    return { text: '', documentTexts: [] };
   }
   const segments: string[] = [];
+  const documentTexts: string[] = [];
   for (const part of message.parts) {
     if (part.type === 'text' && part.text) {
       segments.push(part.text);
@@ -134,6 +135,7 @@ function extractTextFromUIMessage(
         ?? (part as { content?: unknown; data?: unknown }).data;
       if (typeof raw === 'string' && raw) {
         segments.push(raw);
+        documentTexts.push(raw);
       } else if (Array.isArray(raw)) {
         for (const cp of raw) {
           const handleNestedBranch1 = () => {
@@ -143,6 +145,7 @@ function extractTextFromUIMessage(
             typeof (cp as Record<string, unknown>).text === 'string'
           ) {
             segments.push((cp as { text: string }).text);
+            documentTexts.push((cp as { text: string }).text);
           }
           }
           handleNestedBranch1()
@@ -150,7 +153,7 @@ function extractTextFromUIMessage(
       }
     }
   }
-  return segments.join('\n');
+  return { text: segments.join('\n'), documentTexts };
 }
 
 /**
@@ -164,14 +167,15 @@ async function checkInputContentSafety(options: InputSafetyCheckOptions): Promis
     return { updatedMessages: messages };
   }
 
-  const messageContent = extractTextFromUIMessage(lastUserMessage);
+  const { text: messageContent, documentTexts } = extractTextFromUIMessage(lastUserMessage);
   if (!messageContent || !messageContent.trim()) {
     return { updatedMessages: messages };
   }
 
   const safetyResult = await contentSafetyService.processInput(
     messageContent,
-    request.sessionId || request.userId
+    request.sessionId || request.userId,
+    { documentTexts: [...documentTexts, ...(request.documentTexts ?? [])] }
   );
 
   if (!safetyResult.allowed) {

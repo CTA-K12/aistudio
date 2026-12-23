@@ -17,6 +17,13 @@ export interface StreamRequest {
   sessionId?: string;
   conversationId?: string | number;
   
+  /**
+   * Fork (CTA): the exact parts of the latest user message that came from
+   * documents or earlier prompt outputs, not from the person's own typing. The
+   * personal-data check allows lists of emails and phone numbers in them.
+   */
+  documentTexts?: string[];
+
   // Request source and metadata
   source: 'chat' | 'compare' | 'assistant_execution' | 'ai-helpers' | 'nexus';
   executionId?: number;

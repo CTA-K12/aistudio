@@ -36,7 +36,8 @@ async function protectRetrievedChunk(input: {
   try {
     result = await getContentSafetyService().processInput(
       input.content,
-      input.sessionId
+      input.sessionId,
+      { documentTexts: [input.content] }
     );
   } catch (error) {
     // The shared service normally degrades gracefully. If an implementation or

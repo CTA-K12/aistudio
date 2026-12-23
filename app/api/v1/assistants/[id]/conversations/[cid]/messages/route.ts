@@ -333,7 +333,11 @@ async function buildFollowUpMessages(
   setup: FollowUpSetup,
   auth: ApiAuthContext,
   requestId: string
-): Promise<{ messages: UIMessage[]; tools: StreamRequest["tools"] }> {
+): Promise<{
+  messages: UIMessage[]
+  tools: StreamRequest["tools"]
+  documentTexts: string[]
+}> {
   const existingMessages = await getMessagesByConversation(ids.conversationId, {
     limit: 100,
     includeModel: false,
@@ -372,6 +376,7 @@ async function buildFollowUpMessages(
       },
     ],
     tools,
+    documentTexts: [repositoryContext],
   }
 }
 
@@ -454,12 +459,14 @@ async function streamFollowUp(
     setup: FollowUpSetup
     messages: UIMessage[]
     tools: StreamRequest["tools"]
+    documentTexts: string[]
     executionId: number
     deadlineAt: Date
   }
 ): Promise<NextResponse> {
   const streamRequest: StreamRequest = {
     messages: input.messages,
+    documentTexts: input.documentTexts,
     modelId: input.setup.modelId,
     provider: input.setup.provider,
     userId: context.auth.userId.toString(),
@@ -594,6 +601,7 @@ async function sendFollowUp(
       setup: setupResult.setup,
       messages: messageContext.messages,
       tools: messageContext.tools,
+      documentTexts: messageContext.documentTexts,
       executionId,
       deadlineAt: coordinated.deadlineAt,
     })

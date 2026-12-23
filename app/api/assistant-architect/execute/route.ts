@@ -3077,6 +3077,7 @@ async function executeSinglePromptWithCompletion(
         userId: context.userId.toString(),
         sessionId: context.userCognitoSub,
         conversationId: undefined, // Assistant architect doesn't use conversations
+        documentTexts: [repositoryContext, ...context.previousOutputs.values()],
         source: 'assistant_execution' as const,
         timeout: remainingAssistantExecutionTimeoutMs(
           context.executionDeadlineAt

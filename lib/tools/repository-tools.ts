@@ -18,6 +18,7 @@ import {
 } from '@/lib/repositories/content-platform/config';
 import { createLogger } from '@/lib/logger';
 import { getAccessibleRepositoriesByCognitoSub } from '@/lib/db/drizzle';
+import { getContentSafetyService } from '@/lib/safety';
 
 /**
  * Repository Search Tools for AI Assistant
@@ -72,7 +73,7 @@ async function verifyRepositoryAccess(
     .map(repo => repo.id);
 }
 
-async function searchAccessibleRepositories(
+async function findRepositoryHits(
   request: RepositoryToolSearchRequest
 ): Promise<RepositoryToolSearchHit[]> {
   const config = await getContentPlatformConfig();
@@ -138,6 +139,40 @@ async function searchAccessibleRepositories(
     .flat()
     .sort((left, right) => right.similarity - left.similarity)
     .slice(0, request.limit);
+}
+
+const WITHHELD_CONTENT =
+  "[Withheld: this passage contains personal identifiers or other content that AI Studio does not send to AI vendors.]";
+
+/**
+ * Fork (CTA): results go straight to the model, after the prompt's own safety
+ * check, so each one is checked here. A blocked passage is withheld and the
+ * rest are returned. If the check itself fails, the passage is withheld.
+ */
+async function screenHit(
+  hit: RepositoryToolSearchHit,
+  userCognitoSub: string
+): Promise<RepositoryToolSearchHit> {
+  const text = [hit.content, ...(hit.context ?? []).map((segment) => segment.content)].join('\n');
+  try {
+    const result = await getContentSafetyService().processInput(text, userCognitoSub, {
+      documentTexts: [text],
+    });
+    if (result.allowed) return hit;
+  } catch (error) {
+    createLogger({ module: 'repository-tools' }).warn('Repository result safety check failed', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    });
+  }
+  return { ...hit, content: WITHHELD_CONTENT, context: [] };
+}
+
+async function searchAccessibleRepositories(
+  request: RepositoryToolSearchRequest
+): Promise<RepositoryToolSearchHit[]> {
+  const hits = await findRepositoryHits(request);
+  if (!(await getContentSafetyService().isEnabled())) return hits;
+  return Promise.all(hits.map((hit) => screenHit(hit, request.userCognitoSub)));
 }
 
 /**

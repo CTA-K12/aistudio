@@ -19,6 +19,9 @@
  *    numbers: a contact list. One is allowed, because staff routinely include
  *    their own signature or the school's number. These are the shared pattern
  *    file's public-file thresholds (personal-data-patterns.json).
+ *    This rule covers what people type, not documents they add: contracts,
+ *    letters and handbooks routinely list several contacts (decided 2026-12-23).
+ *    Every other rule covers documents too.
  *
  * What it does NOT catch: names, addresses, free-text descriptions of a
  * student. Those need a named-entity model (Microsoft Presidio, see
@@ -110,18 +113,32 @@ export function studentIdPatternError(
   }
 }
 
-/** Kinds of personal identifiers in `text` that block sending it, sorted. */
+// Shorter than any email address or phone number. Removing a very short document
+// text ("@", "503") could break up an address the person typed.
+const MIN_DOCUMENT_TEXT = 6;
+
+function withoutDocuments(text: string, documentTexts: readonly string[]): string {
+  return [...documentTexts]
+    .filter((document) => document.length >= MIN_DOCUMENT_TEXT)
+    .sort((a, b) => b.length - a.length)
+    .reduce((rest, document) => rest.split(document).join("\n"), text);
+}
+
+/**
+ * Kinds of personal identifiers in `text` that block sending it, sorted.
+ * `documentTexts` are the exact parts of `text` that came from a document;
+ * email addresses and phone numbers in them do not count.
+ */
 export function findBlockingPersonalData(
   text: string,
-  options: { studentId?: RegExp | null } = {},
+  options: { studentId?: RegExp | null; documentTexts?: readonly string[] } = {},
 ): BlockingPersonalDataKind[] {
   const found = new Set<BlockingPersonalDataKind>();
-  for (const kind of detectPersonalDataKinds(text)) {
-    if (kind === "ssn") found.add("ssn");
-    else if (kind === "email") found.add("email-list");
-    else if (kind === "us-phone") found.add("phone-list");
-    // "psd-student-id" is Peninsula's number format: ignored here.
-  }
+  // "psd-student-id" is Peninsula's number format: ignored here.
+  if (detectPersonalDataKinds(text).includes("ssn")) found.add("ssn");
+  const typed = detectPersonalDataKinds(withoutDocuments(text, options.documentTexts ?? []));
+  if (typed.includes("email")) found.add("email-list");
+  if (typed.includes("us-phone")) found.add("phone-list");
   if (hasOregonStudentId(text)) found.add("student-id");
   const studentId = options.studentId === undefined ? studentIdPattern() : options.studentId;
   if (studentId?.test(text)) found.add("student-id");

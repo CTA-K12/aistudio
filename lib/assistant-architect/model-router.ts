@@ -10,7 +10,11 @@ import {
   type ModelRouterFamily,
   type RoutableModel,
 } from "@/lib/ai/model-router/core"
-import { classifyNexusRequest } from "@/lib/nexus/model-router/classifier"
+import {
+  classifyNexusRequest,
+  heuristicFallback,
+} from "@/lib/nexus/model-router/classifier"
+import { checkPersonalData } from "@/lib/safety/personal-data-check"
 import {
   NEXUS_ROUTER_CONFIG_KEY,
 } from "@/lib/nexus/model-router/config"
@@ -311,7 +315,12 @@ export async function routeAssistantArchitectModel(args: {
     "model",
     models.map(model => model.id)
   ))
-  const decision = await classifyNexusRequest(args.text, config)
+  // Fork (CTA): the classifier is an AI vendor too, and it runs before the
+  // stream's own check. Text with identifiers is routed locally instead.
+  const decision =
+    (await checkPersonalData(args.text)).length > 0
+      ? heuristicFallback(args.text)
+      : await classifyNexusRequest(args.text, config)
   const family = routingFamily(args.routingMode, args.requestedFamily)
   const routed = selectRoutedTextModel({
     models,

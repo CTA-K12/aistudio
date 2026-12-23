@@ -935,6 +935,10 @@ function promptStreamRequest(
     userId: run.context.userId.toString(),
     sessionId: run.context.userCognitoSub,
     conversationId: undefined,
+    documentTexts: [
+      run.repositoryContext,
+      ...run.context.previousOutputs.values(),
+    ],
     source: "assistant_execution",
     timeout: remainingAssistantExecutionTimeoutMs(
       run.context.executionDeadlineAt

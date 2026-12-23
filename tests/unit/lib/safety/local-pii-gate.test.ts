@@ -102,6 +102,42 @@ describe("studentIdPattern", () => {
   })
 })
 
+describe("text from documents", () => {
+  const contacts = "Office a@x.org, billing b@x.org, 503-555-0100 or 503-555-0199"
+
+  it("may list several emails and phone numbers", () => {
+    expect(
+      findBlockingPersonalData(`Summarize this:\n${contacts}`, {
+        ...none,
+        documentTexts: [contacts],
+      }),
+    ).toEqual([])
+  })
+
+  it("does not excuse a contact list the person typed beside it", () => {
+    expect(
+      findBlockingPersonalData(`Email c@x.org and d@x.org\n${contacts}`, {
+        ...none,
+        documentTexts: [contacts],
+      }),
+    ).toEqual(["email-list"])
+  })
+
+  it.each([
+    ["SSN 123-45-6789", "ssn"],
+    ["SSID: 1234567890", "student-id"],
+    ["DOB: 4/12/2014", "date-of-birth"],
+  ])("still blocks %s", (text, kind) => {
+    expect(findBlockingPersonalData(text, { ...none, documentTexts: [text] })).toEqual([kind])
+  })
+
+  it("ignores a document text too short to hold a contact", () => {
+    expect(
+      findBlockingPersonalData("c@x.org and d@x.org", { ...none, documentTexts: ["@", ""] }),
+    ).toEqual(["email-list"])
+  })
+})
+
 describe("personalDataBlockedMessage", () => {
   it("names what was found, never the value", () => {
     const message = personalDataBlockedMessage(["date-of-birth", "ssn"])

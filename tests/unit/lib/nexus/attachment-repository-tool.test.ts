@@ -114,7 +114,9 @@ describe("Nexus attachment repository tool", () => {
     await expect(search.execute({ query: "contact details" })).resolves.toMatchObject({
       results: [{ content }],
     });
-    expect(mockProcessInput).toHaveBeenCalledWith(content, "executing-user");
+    expect(mockProcessInput).toHaveBeenCalledWith(content, "executing-user", {
+      documentTexts: [content],
+    });
   });
 
   it("supports server-named repository tools with the same guardrail boundary", async () => {

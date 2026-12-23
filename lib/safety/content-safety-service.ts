@@ -21,13 +21,10 @@ import {
   getBedrockGuardrailsService,
 } from "./bedrock-guardrails-service";
 import type { GuardrailsConfig, SafetyCheckResult } from "./types";
-import {
-  findBlockingPersonalData,
-  personalDataBlockedMessage,
-  studentIdPattern,
-} from "./local-pii-gate";
+import { personalDataBlockedMessage } from "./local-pii-gate";
 import { moderateText } from "./openai-moderation";
-import { getSafetyToggles, getStudentIdPatternSetting } from "./safety-toggles";
+import { checkPersonalData } from "./personal-data-check";
+import { getSafetyToggles } from "./safety-toggles";
 
 const MODERATION_BLOCKED_MESSAGE =
   "Not sent: this request was stopped by AI Studio's content safety check. " +
@@ -59,9 +56,14 @@ export class ContentSafetyService {
     return this.guardrailsService.isEnabled();
   }
 
+  /**
+   * `documentTexts` (fork): the exact parts of `content` that came from a
+   * document, where lists of email addresses and phone numbers are allowed.
+   */
   async processInput(
     content: string,
     sessionId: string,
+    options: { documentTexts?: readonly string[] } = {},
   ): Promise<ContentSafetyResult> {
     const requestId = generateRequestId();
     const startTime = Date.now();
@@ -78,9 +80,7 @@ export class ContentSafetyService {
     // 1. Local, before anything leaves the server. Outside the try below on
     // purpose: that one fails OPEN, and this check has no reason to fail.
     if (toggles.piiGate) {
-      const kinds = findBlockingPersonalData(content, {
-        studentId: studentIdPattern((await getStudentIdPatternSetting()) ?? undefined),
-      });
+      const kinds = await checkPersonalData(content, options.documentTexts);
       if (kinds.length > 0) {
         this.log.warn("Input blocked: personal identifiers", { requestId, kinds });
         return {

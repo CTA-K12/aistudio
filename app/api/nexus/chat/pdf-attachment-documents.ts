@@ -97,7 +97,8 @@ export function pdfContentSafetyCheck(
     // turn still gets text retrieval, which has nothing to return either.
     if (text.trim().length === 0) return false;
     for (let start = 0; start < text.length; start += SAFETY_SLICE_CHARS) {
-      const result = await safety.processInput(text.slice(start, start + SAFETY_SLICE_CHARS), sessionId);
+      const slice = text.slice(start, start + SAFETY_SLICE_CHARS);
+      const result = await safety.processInput(slice, sessionId, { documentTexts: [slice] });
       if (!result.allowed) return false;
     }
     return true;

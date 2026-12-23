@@ -34,6 +34,15 @@ jest.mock("@/lib/logger", () => ({
   }),
 }));
 
+const mockSafetyEnabled = jest.fn(async () => false);
+const mockProcessInput = jest.fn();
+jest.mock("@/lib/safety", () => ({
+  getContentSafetyService: () => ({
+    isEnabled: () => mockSafetyEnabled(),
+    processInput: (...args: unknown[]) => mockProcessInput(...args),
+  }),
+}));
+
 import { createKeywordSearchTool } from "@/lib/tools/repository-tools";
 
 interface ExecutableTool {
@@ -156,5 +165,47 @@ describe("repository assistant tools use retrieval v2", () => {
     });
     expect(mockRetrieve).not.toHaveBeenCalled();
     expect(mockAccessible).toHaveBeenCalledWith([4], "executing-user");
+  });
+
+  describe("safety check on results", () => {
+    const hit = (content: string) => ({ content, itemName: "Roster", similarity: 0.7, chunkIndex: 1 });
+    const search = () =>
+      (
+        createKeywordSearchTool({
+          repositoryIds: [4],
+          userCognitoSub: "executing-user",
+        }) as ExecutableTool
+      ).execute({ query: "roster" });
+
+    beforeEach(() => {
+      mockSafetyEnabled.mockResolvedValue(true);
+      mockContentReadV2Active.mockReturnValue(false);
+      mockKeywordSearch.mockResolvedValue([hit("SSN 123-45-6789"), hit("Office hours")]);
+    });
+    afterEach(() => mockSafetyEnabled.mockResolvedValue(false));
+
+    it("withholds a blocked passage and returns the rest", async () => {
+      // Checked in order: the SSN passage, then the clean one.
+      mockProcessInput
+        .mockResolvedValueOnce({ allowed: false })
+        .mockResolvedValueOnce({ allowed: true });
+      const result = await search();
+      expect(result).toMatchObject({
+        success: true,
+        results: [
+          { content: expect.stringContaining("Withheld"), context: [] },
+          { content: "Office hours" },
+        ],
+      });
+      expect(JSON.stringify(result)).not.toContain("123-45-6789");
+      expect(mockProcessInput).toHaveBeenCalledWith("Office hours", "executing-user", {
+        documentTexts: ["Office hours"],
+      });
+    });
+
+    it("withholds a passage when the check fails", async () => {
+      mockProcessInput.mockRejectedValue(new Error("down"));
+      expect(JSON.stringify(await search())).not.toContain("Office hours");
+    });
   });
 });

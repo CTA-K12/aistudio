@@ -42,7 +42,8 @@ check is not sent and not saved. The person sees why in the chat notice.
    `lib/safety/local-pii-gate.ts`). Regex on the server, under a millisecond.
    It blocks a Social Security number, a labeled date of birth ("DOB: 4/12/2014"),
    two or more different emails or phone numbers (a contact list; one is
-   allowed, such as a signature line), and an Oregon student ID (SSID, 10
+   allowed, such as a signature line; documents and repository content may
+   list several), and an Oregon student ID (SSID, 10
    digits): a labeled one ("SSID: …", "student ID …", 5–10 digits), or two or
    more different bare 10-digit numbers (a roster). One bare 10-digit number is
    allowed, because it is as likely a phone number without separators.

@@ -16,6 +16,14 @@ jest.mock("@/lib/db/drizzle/resource-access", () => ({
 }))
 jest.mock("@/lib/nexus/model-router/classifier", () => ({
   classifyNexusRequest: (...args: unknown[]) => mockClassify(...args),
+  heuristicFallback: () => ({
+    intent: "general", tier: "medium", confidence: 0.5,
+    reasonCodes: ["safe_medium_fallback"], source: "fallback",
+  }),
+}))
+const mockCheckPersonalData = jest.fn()
+jest.mock("@/lib/safety/personal-data-check", () => ({
+  checkPersonalData: (...args: unknown[]) => mockCheckPersonalData(...args),
 }))
 jest.mock("@/lib/logger", () => ({
   createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }),
@@ -44,6 +52,7 @@ const config = nexusRouterConfigSchema.parse({
 const defineAssistantArchitectModelRouterSuite1 = () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockCheckPersonalData.mockResolvedValue([])
     mockGetAIModelById.mockImplementation(async (id: number) => models.find(model => model.id === id) ?? null)
     mockGetArchitectEnabledModels.mockResolvedValue(models)
     mockFilterAccessibleResourceIds.mockResolvedValue(new Set(models.map(model => String(model.id))))
@@ -64,6 +73,15 @@ const defineAssistantArchitectModelRouterSuite1 = () => {
     expect(result.modelId).toBe("gpt-sol")
     expect(result.metadata.reasonCodes).toContain("legacy_pinned_model")
     expect(mockClassify).not.toHaveBeenCalled()
+  })
+
+  it("does not send text with personal identifiers to the classifier", async () => {
+    mockCheckPersonalData.mockResolvedValue(["ssn"])
+    const result = await routeAssistantArchitectModel({
+      text: "SSN 123-45-6789", userId: 7, fallbackModelDbId: 1, routingMode: "standard",
+    })
+    expect(mockClassify).not.toHaveBeenCalled()
+    expect(result.metadata.decisionSource).toBe("fallback")
   })
 
   it("routes Standard requests across eligible model families", async () => {

@@ -159,6 +159,15 @@ describe("ContentSafetyService", () => {
       expect(local.allowed).toBe(false);
     });
 
+    it("allows a contact list in a document, not in typed text", async () => {
+      process.env.SAFETY_PII_BLOCK = "true";
+      const text = "a@x.org and b@x.org";
+      const typed = await service.processInput(text, "s");
+      expect(typed.allowed).toBe(false);
+      const document = await service.processInput(text, "s", { documentTexts: [text] });
+      expect(document.allowed).toBe(true);
+    });
+
     it("skips both checks when an admin turns them off", async () => {
       process.env.SAFETY_PII_BLOCK = "false";
       process.env.SAFETY_OPENAI_MODERATION = "false";

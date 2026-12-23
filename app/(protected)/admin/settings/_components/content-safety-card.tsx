@@ -25,7 +25,8 @@ const CHECKS: ReadonlyArray<{
     description:
       "Runs on our server before anything is sent. Stops Social Security numbers, " +
       "Oregon student IDs (SSID), labeled dates of birth, and lists of two or more " +
-      "email addresses or phone numbers.",
+      "email addresses or phone numbers. Documents may contain lists of email " +
+      "addresses and phone numbers; the other rules apply to them too.",
   },
   {
     toggle: "moderation",

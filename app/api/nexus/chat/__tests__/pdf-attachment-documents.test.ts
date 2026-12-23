@@ -158,14 +158,18 @@ describe("pdfContentSafetyCheck", () => {
   });
 
   it("checks the extracted text in slices and refuses on any blocked slice", async () => {
-    const processInput = jest.fn(async (text: string, _sessionId: string) => (text.startsWith("bad") ? block : allow));
+    const processInput = jest.fn(async (text: string, _sessionId: string, _options?: unknown) =>
+      text.startsWith("bad") ? block : allow,
+    );
     const check = pdfContentSafetyCheck("sub", {
       safety: { isEnabled: () => true, processInput: processInput as never },
       loadText: async () => "x".repeat(20_000) + "bad content",
     });
     await expect(check(source(7))).resolves.toBe(false);
     expect(processInput).toHaveBeenCalledTimes(2);
-    expect(processInput).toHaveBeenLastCalledWith("bad content", "sub");
+    expect(processInput).toHaveBeenLastCalledWith("bad content", "sub", {
+      documentTexts: ["bad content"],
+    });
   });
 
   it("refuses a PDF with no extracted text when guardrails are on (nothing was screened)", async () => {
