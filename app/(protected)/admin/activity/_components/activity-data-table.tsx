@@ -22,6 +22,10 @@ export function ActivityDataTable<T>({
   loading,
   emptyMessage,
 }: ActivityDataTableProps<T>) {
+  // TanStack returns the same table object on every render, so React Compiler
+  // would keep showing the first rows.
+  "use no memo"
+
   if (loading) {
     return (
       <div className="space-y-3">

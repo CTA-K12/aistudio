@@ -506,6 +506,10 @@ function AssistantsToolbar({
 }
 
 function AssistantsGrid({ table }: { table: ReactTable<Assistant> }) {
+  // TanStack returns the same table object on every render, so React Compiler
+  // would keep showing the first rows.
+  "use no memo"
+
   const rows = table.getRowModel().rows
   return (
     <div className="rounded-md border">
@@ -722,6 +726,8 @@ function useAssistants(toast: ReturnType<typeof useToast>["toast"]) {
 }
 
 export function AssistantsTable() {
+  "use no memo"
+
   const router = useRouter()
   const [searchQuery, setSearchQuery] = useState("")
   const [isCreateOpen, setIsCreateOpen] = useState(false)

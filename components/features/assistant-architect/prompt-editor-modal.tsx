@@ -253,7 +253,7 @@ function KnowledgeSection({
           {/* Repository selector */}
           <div className="space-y-2">
             <Label className="text-sm">Knowledge Repositories</Label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -271,7 +271,7 @@ function KnowledgeSection({
                 Add repository content
               </Button>
               {selectedRepositoryIds.length > 0 && (
-                <span className="text-sm text-muted-foreground">
+                <span className="whitespace-nowrap text-sm text-muted-foreground">
                   {selectedRepositoryIds.length} selected
                 </span>
               )}
