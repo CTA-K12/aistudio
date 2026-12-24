@@ -137,8 +137,12 @@ GitHub issues; this file is ours. Bigger phases are in the deployment plan.
 - [ ] Content worker in QA: add `s3:GetObjectTagging` and
   `s3:PutObjectTagging` to both IAM users before deploying; delete the test
   repositories made on the legacy path.
-- [ ] OCR for scanned PDFs and image captions with a vision model (behind the
-  worker's Textract/Bedrock stand-ins); audio and video through AssemblyAI.
+- [x] OCR for scanned PDFs and images on our own server, and an identifier check
+  on files before indexing, with its own admin switch (2026-12-23, migration 909).
+- [ ] Decide on image captions (would send every picture to an AI vendor), and on
+  pictures attached in a chat, which go to the model unchecked today.
+- [ ] Published Atrium documents are embedded without the file check.
+- [ ] Audio and video through AssemblyAI.
 - [ ] Remove `lib/repositories/legacy-chunk-embeddings.ts` (907's save-time
   embedding) once the legacy path is confirmed unused.
 - [ ] AWS dependency audit (2026-12-21): see

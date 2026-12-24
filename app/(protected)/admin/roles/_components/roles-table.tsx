@@ -272,6 +272,8 @@ export function RolesTable({ roles, tools = [] }: RolesTableProps) {
               variant="ghost"
               size="icon"
               onClick={() => handleEdit(row.original)}
+              aria-label="Edit role"
+              title="Edit role"
               className="text-blue-500 hover:text-blue-600"
             >
               <IconEdit size={16} />
@@ -280,6 +282,8 @@ export function RolesTable({ roles, tools = [] }: RolesTableProps) {
               variant="ghost"
               size="icon"
               onClick={() => handleManageTools(row.original)}
+              aria-label="Manage role access"
+              title="Manage role access"
               className="text-green-500 hover:text-green-600"
             >
               <IconTool size={16} />
@@ -289,6 +293,8 @@ export function RolesTable({ roles, tools = [] }: RolesTableProps) {
               size="icon"
               disabled={row.original.isSystem}
               onClick={() => handleDelete(row.original)}
+              aria-label="Delete role"
+              title="Delete role"
               className="text-destructive hover:text-destructive/90"
             >
               <IconTrash size={16} />

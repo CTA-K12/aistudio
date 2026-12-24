@@ -36,6 +36,7 @@ import {
 import { and, asc, eq, gt, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { executeQuery } from "../../../lib/db/drizzle-client";
 import { describeQueryErrorCause } from "../../../lib/db/query-error";
+import { personalDataFileRefusal } from "../../../lib/safety/file-personal-data-check";
 import {
   repositoryIndexGenerations,
   repositoryItemChunks,
@@ -1599,7 +1600,10 @@ async function processPdfContent(
     processorVersion: PDF_PROCESSOR_VERSION,
     processorName: "aistudio-pdf",
     detectedContentType: state.source.declaredContentType,
-    artifactMetadata: { pageCount: pages.length },
+    artifactMetadata: {
+      pageCount: pages.length,
+      ocrPageCount: extracted.needsOcrPages.length,
+    },
   };
 }
 
@@ -1725,12 +1729,16 @@ async function processImageContent(
     return null;
   }
   const ocrLines = imageLinesFromTextract(ocrBlocks);
-  const caption = await captionImage(
-    prepared.captionImage,
-    state.config.imageCaptionModelId,
-  );
+  // Fork (CTA): the cluster worker turns captions off (its environment.ts).
+  const captionModelId =
+    process.env.CONTENT_IMAGE_CAPTIONS === "off"
+      ? undefined
+      : state.config.imageCaptionModelId;
+  const caption: Partial<Awaited<ReturnType<typeof captionImage>>> = captionModelId
+    ? await captionImage(prepared.captionImage, captionModelId)
+    : {};
   const searchable = buildImageSearchDocument({
-    caption: caption.caption,
+    caption: caption.caption ?? "",
     ocrLines,
     width: prepared.width,
     height: prepared.height,
@@ -1748,8 +1756,8 @@ async function processImageContent(
   }
 
   Object.assign(state.metrics, {
-    provider: "amazon-bedrock",
-    modelId: state.config.imageCaptionModelId,
+    provider: captionModelId ? "amazon-bedrock" : undefined,
+    modelId: captionModelId,
     inputTokens: caption.inputTokens,
     outputTokens: caption.outputTokens,
     captionLatencyMs: caption.latencyMs,
@@ -1776,18 +1784,20 @@ async function processImageContent(
         sourceHeight: prepared.height,
       },
     },
-    {
+  ];
+  if (caption.caption) {
+    additionalArtifacts.push({
       kind: "caption",
       mediaType: "text/plain",
       textInline: caption.caption,
       sourceRegions: [{ x: 0, y: 0, width: 1, height: 1 }],
       metadata: {
         provider: "amazon-bedrock",
-        modelId: state.config.imageCaptionModelId,
+        modelId: captionModelId,
         stopReason: caption.stopReason,
       },
-    },
-  ];
+    });
+  }
   if (searchable.ocrText) {
     additionalArtifacts.push({
       kind: "layout",
@@ -1811,7 +1821,7 @@ async function processImageContent(
     detectedContentType: prepared.detectedContentType,
     artifactMetadata: {
       ...prepared.metadata,
-      captionModelId: state.config.imageCaptionModelId,
+      captionModelId,
       captionStopReason: caption.stopReason,
       ocrStrategy: state.config.ocrStrategy,
       ocrLineCount: ocrLines.length,
@@ -1838,11 +1848,22 @@ async function processNonMediaContent(
   return processImageContent(state, sourceBuffer);
 }
 
+/** Fork (CTA): stop a file with personal identifiers before it is indexed. */
+async function refusePersonalData(content: ProcessedContent): Promise<void> {
+  const refusal = await personalDataFileRefusal(
+    [content.canonicalText, ...content.segments.map((segment) => segment.content)].join("\n"),
+  );
+  if (refusal) {
+    throw new PermanentContentProcessingError("PERSONAL_DATA_FOUND", refusal);
+  }
+}
+
 async function publishProcessedContent(
   state: MessageProcessingState,
   inspection: InspectionResult,
   rawContent: ProcessedContent,
 ): Promise<void> {
+  await refusePersonalData(rawContent);
   // Strip messaging-unsafe code points from searchable segments before they
   // become chunk rows. Canonical text stays byte-identical because it is bound
   // to processor-versioned replay coordinates and is never sent to SQS.

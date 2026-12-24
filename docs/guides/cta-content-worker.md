@@ -18,7 +18,7 @@ Postgres table takes SQS's place. Added 2026-12-22, migration 908.
   - embedding messages, passed to `infra/lambdas/embedding-generator`;
   - the processor's scheduled maintenance every minute: re-sending missed
     jobs, recovering embeddings, cleanups and retention.
-- The Lambda code is upstream's, unchanged. `scripts/build-content-worker.mjs`
+- The Lambda code is upstream's, apart from the edits below. `scripts/build-content-worker.mjs`
   bundles it with stand-ins for the AWS clients the cluster lacks
   (`infra/cluster/content-worker/shims`):
   - SQS goes to the Postgres queue, keeping SQS's delay, visibility lease,
@@ -26,12 +26,17 @@ Postgres table takes SQS's place. Added 2026-12-22, migration 908.
     5 receives, embeddings 3.
   - Secrets Manager: database credentials come from `DATABASE_URL`.
   - CloudWatch metrics are dropped.
-  - Textract, Bedrock and Bedrock Data Automation fail the item at once with
+  - Textract is replaced by OCR on this server (`local-ocr.ts`): Poppler draws
+    the page, Tesseract reads it. Nothing is sent out to be read.
+  - Bedrock and Bedrock Data Automation fail the item at once with
     "… is not available on this server".
 - The image builds the bundle beside the voice and collab handlers. The
   Deployment runs `node content-worker-bundle.cjs` with the web pod's
   ConfigMap and Secret.
 - Fork edits to upstream code:
+  - `unified-content-processor`: the file check before anything is indexed (see
+    below), image captions can be off (`CONTENT_IMAGE_CAPTIONS=off`, set in the
+    worker's `environment.ts`), and PDFs record how many pages needed OCR.
   - `dispatch-service.ts`: the Postgres fallback.
   - `embedding-generator`: the OpenAI key may come from the environment.
   - Retrieval v2: the `EMBEDDING_MAX_SIMILARITY_THRESHOLD` cap, as on the
@@ -43,7 +48,7 @@ Postgres table takes SQS's place. Added 2026-12-22, migration 908.
 |---|---|---|
 | `CONTENT_PLATFORM_ENABLED`, `CONTENT_DUAL_WRITE_ENABLED`, `CONTENT_READ_V2_ENABLED` | true | The platform on |
 | `CONTENT_REPOSITORY_CUTOVER_ENABLED`, `CONTENT_NEXUS_CUTOVER_ENABLED`, `CONTENT_ASSISTANT_ARCHITECT_CUTOVER_ENABLED` | true | Repositories, Nexus attachments and assistant file inputs use it |
-| `CONTENT_OCR_STRATEGY` | disabled | No Textract. Scanned PDFs fail: "PDF contains scanned pages but OCR is disabled" |
+| `CONTENT_OCR_STRATEGY` | auto (migration 909) | Scans are read by Tesseract in the worker |
 | `CONTENT_MALWARE_SCAN_REQUIRED` | false | No GuardDuty scan to wait for |
 | `CONTENT_RETRIEVAL_RERANK_ENABLED` | false | Cohere reranking is on Bedrock; search uses rank fusion |
 | `CONTENT_LEGACY_RETIREMENT_ENABLED` | false (unchanged) | |
@@ -54,18 +59,44 @@ Embeddings use the settings from migration 907 (OpenAI
 ## What works and what doesn't
 
 Works: pasted text, PDFs with a text layer, Word, Excel, PowerPoint, plain
-text, Markdown, CSV and web pages (URLs).
+text, Markdown, CSV, web pages (URLs), scanned PDFs and the text in images.
+
+OCR limits:
+- English print only. Handwriting and poor scans come out badly or not at all.
+- About 2 seconds a page, one document at a time, up to 500 scanned pages.
+- Only PDF pages with almost no text of their own are read. A picture of text on
+  a page that also has typed text is missed.
+- Stored metadata still names the provider "amazon-textract" (upstream's label).
 
 Not yet:
-- Scanned PDFs and the text in images (OCR). Later: a vision model behind the
-  Textract and Bedrock stand-ins.
-- Image captions.
+- Image captions. An image is found only by the text in it; a photo without text
+  is stored but search can't find it by what it shows. Captions would send every
+  picture, including photos of students, to an AI vendor.
 - Audio and video. Later: AssemblyAI.
 
 Repositories made before migration 908 on the legacy path stay "failed" in
 readiness, and assistants and Nexus refuse them. Delete them and add the
 content again. Repository readiness shows "degraded" when some items failed
-(for example, a scanned PDF); the rest is still searchable.
+(for example, a refused file); the rest is still searchable.
+
+## File check
+
+Before a file's text is stored as chunks or sent to OpenAI for embeddings, the
+worker checks it for Social Security numbers, Oregon student IDs and labeled
+dates of birth (`lib/safety/file-personal-data-check.ts`). Contact lists are
+allowed. A file that has any is refused: the item fails with the reason and is
+not retried. The original stays in S3 until someone deletes the item.
+
+- Switch: **Admin → Settings → Content safety → File check**
+  (`SAFETY_FILE_PII_BLOCK`). On unless set to "false". The worker reads it for
+  every file, so a change counts at once.
+- Files indexed before the check existed are not rechecked.
+- While it is on, a PDF with scanned pages attached in a chat reaches the model
+  as text only. Upstream would also send Claude the PDF itself, and OCR may have
+  missed handwriting on it.
+- Not covered: pictures attached in a chat, which go straight to the chosen
+  model, and published Atrium documents, which the app embeds itself
+  (`lib/content/retrieval-service.ts`).
 
 ## Infrastructure needed
 

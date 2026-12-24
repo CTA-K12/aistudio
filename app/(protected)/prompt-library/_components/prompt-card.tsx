@@ -92,7 +92,7 @@ export function PromptCard({ prompt, onDelete }: PromptCardProps) {
           <h3 className="line-clamp-2 font-semibold">{prompt.title}</h3>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
+              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Prompt actions" title="Prompt actions">
                 <MoreVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>

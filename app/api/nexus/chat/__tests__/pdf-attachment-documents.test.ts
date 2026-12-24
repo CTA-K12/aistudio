@@ -147,9 +147,18 @@ describe("pdfContentSafetyCheck", () => {
   const allow = { allowed: true, processedContent: "", requestId: "r", processingTimeMs: 0, contentModified: false };
   const block = { ...allow, allowed: false };
 
+  it("does not attach a scanned PDF, even with every other check off", async () => {
+    const check = pdfContentSafetyCheck("sub", {
+      isUncheckableScan: async () => true,
+      safety: { isEnabled: () => false, processInput: jest.fn(async () => allow) as never },
+    });
+    await expect(check(source(7))).resolves.toBe(false);
+  });
+
   it("allows without loading text when guardrails are off", async () => {
     const loadText = jest.fn(async () => "text");
     const check = pdfContentSafetyCheck("sub", {
+      isUncheckableScan: async () => false,
       safety: { isEnabled: () => false, processInput: jest.fn(async () => allow) as never },
       loadText,
     });
@@ -162,6 +171,7 @@ describe("pdfContentSafetyCheck", () => {
       text.startsWith("bad") ? block : allow,
     );
     const check = pdfContentSafetyCheck("sub", {
+      isUncheckableScan: async () => false,
       safety: { isEnabled: () => true, processInput: processInput as never },
       loadText: async () => "x".repeat(20_000) + "bad content",
     });
@@ -175,6 +185,7 @@ describe("pdfContentSafetyCheck", () => {
   it("refuses a PDF with no extracted text when guardrails are on (nothing was screened)", async () => {
     const processInput = jest.fn(async () => allow);
     const check = pdfContentSafetyCheck("sub", {
+      isUncheckableScan: async () => false,
       safety: { isEnabled: () => true, processInput: processInput as never },
       loadText: async () => "  \n ",
     });
@@ -184,6 +195,7 @@ describe("pdfContentSafetyCheck", () => {
 
   it("allows when every slice passes", async () => {
     const check = pdfContentSafetyCheck("sub", {
+      isUncheckableScan: async () => false,
       safety: { isEnabled: () => true, processInput: jest.fn(async () => allow) as never },
       loadText: async () => "clean text",
     });

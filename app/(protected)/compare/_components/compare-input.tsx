@@ -119,6 +119,7 @@ export function CompareInput({
             disabled={!selectedModel1 || !selectedModel2 || !prompt.trim() || isLoading}
             className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10"
             aria-label="Submit comparison"
+            title="Submit comparison"
           >
             <IconSend className="h-4 w-4" />
           </Button>
@@ -134,6 +135,7 @@ export function CompareInput({
                 size="icon"
                 className="h-[48px] w-[48px]"
                 aria-label="New comparison"
+                title="New comparison"
               >
                 <IconRefresh className="h-4 w-4" />
               </Button>
@@ -144,6 +146,7 @@ export function CompareInput({
                 size="icon"
                 className="h-[48px] w-[48px]"
                 aria-label="Start comparison"
+                title="Start comparison"
               >
                 <IconPlayerPlay className="h-4 w-4" />
               </Button>

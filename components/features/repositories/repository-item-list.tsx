@@ -187,6 +187,7 @@ function RepositoryItemActions({
         size="sm"
         onClick={() => onDetail(item)}
         aria-label={`View details for ${item.name}`}
+        title={`View details for ${item.name}`}
       >
         <Eye className="h-4 w-4" />
       </Button>
@@ -196,6 +197,7 @@ function RepositoryItemActions({
           size="sm"
           onClick={() => onDownload(item)}
           aria-label={`Download ${item.name}`}
+          title={`Download ${item.name}`}
         >
           <Download className="h-4 w-4" />
         </Button>
@@ -207,6 +209,7 @@ function RepositoryItemActions({
           onClick={() => onRetry(item)}
           disabled={isRetrying && retryingItemId === item.id}
           aria-label={`Retry processing ${item.name}`}
+          title={`Retry processing ${item.name}`}
         >
           {isRetrying && retryingItemId === item.id ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -220,6 +223,8 @@ function RepositoryItemActions({
           variant="ghost"
           size="sm"
           onClick={() => window.open(item.source, "_blank")}
+          aria-label={`Open ${item.name} in a new tab`}
+          title={`Open ${item.name} in a new tab`}
         >
           <ExternalLink className="h-4 w-4" />
         </Button>
@@ -230,6 +235,7 @@ function RepositoryItemActions({
           size="sm"
           onClick={() => onDelete(item)}
           aria-label={`Remove ${item.name}`}
+          title={`Remove ${item.name}`}
         >
           <Trash2 className="h-4 w-4" />
         </Button>

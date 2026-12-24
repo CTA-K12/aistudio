@@ -127,6 +127,8 @@ function RepositoriesTable({
                   size="sm"
                   disabled={repository.lifecycleStatus !== "active"}
                   onClick={() => onOpen(repository)}
+                  aria-label={`Open ${repository.name}`}
+                  title={`Open ${repository.name}`}
                 >
                   <FolderOpen className="h-4 w-4" />
                 </Button>
@@ -140,6 +142,11 @@ function RepositoriesTable({
                         ? "Retry deletion of"
                         : "Delete"
                     } ${repository.name}`}
+                    title={
+                      repository.lifecycleStatus === "deleting"
+                        ? "Retry deletion"
+                        : "Delete"
+                    }
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

@@ -48,6 +48,8 @@ function ResponseHeader({
         {response.status === 'streaming' && (
           <Button
             onClick={onStop}
+            aria-label="Stop response"
+            title="Stop response"
             size="sm"
             variant="ghost"
             className="h-7 px-2"
@@ -70,6 +72,8 @@ function ResponseHeader({
         {response.response && !response.imageUrl && (
           <Button
             onClick={() => onCopy(response.response, modelKey)}
+            aria-label="Copy response"
+            title="Copy response"
             size="sm"
             variant="ghost"
             className="h-7 px-2"

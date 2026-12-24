@@ -53,6 +53,8 @@ export function clusterWorkerDefaults(): Record<string, string> {
     DATABASE_SECRET_ARN: CLUSTER_DATABASE_SECRET_ID,
     DATABASE_HOST: databaseHostFromUrl(),
     ENVIRONMENT: "cluster",
+    // Images are searchable by the text in them; none is sent to be described.
+    CONTENT_IMAGE_CAPTIONS: "off",
   }
 }
 

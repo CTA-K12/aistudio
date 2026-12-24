@@ -122,7 +122,7 @@ export function InputFieldEditor({
         <h4 className="font-medium">
           {isEditing ? `Edit Field: ${editingField?.label || editingField?.name}` : "Add Input Field"}
         </h4>
-        <Button type="button" variant="ghost" size="icon" onClick={onCancel} aria-label="Cancel">
+        <Button type="button" variant="ghost" size="icon" onClick={onCancel} aria-label="Cancel" title="Cancel">
           <X className="h-4 w-4" />
         </Button>
       </div>

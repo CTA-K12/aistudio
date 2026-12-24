@@ -56,7 +56,11 @@ export default async function AssistantArchitectToolPage({
             size="icon"
             asChild
           >
-            <Link href="/utilities/assistant-catalog">
+            <Link
+              href="/utilities/assistant-catalog"
+              aria-label="Back to assistants"
+              title="Back to assistants"
+            >
               <ArrowLeft className="h-4 w-4" />
             </Link>
           </Button>

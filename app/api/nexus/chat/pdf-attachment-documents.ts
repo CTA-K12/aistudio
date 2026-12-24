@@ -32,6 +32,8 @@ import {
   type NexusAttachmentReference,
 } from "@/lib/nexus/ephemeral-repository-service";
 import { getContentSafetyService } from "@/lib/safety";
+import { getSafetyToggles } from "@/lib/safety/safety-toggles";
+import { pdfHasScannedPages } from "@/lib/nexus/scanned-pdf";
 import { isRepositorySourceObjectKey } from "@/lib/repositories/content-platform/object-key";
 import { getObjectStream } from "@/lib/aws/s3-client";
 
@@ -71,6 +73,10 @@ export function bedrockSafePdfFilename(name: string, index: number): string {
   return `${safe || `attachment ${index + 1}`}.pdf`;
 }
 
+async function isUncheckableScan(itemVersionId: string): Promise<boolean> {
+  return (await getSafetyToggles()).fileCheck && (await pdfHasScannedPages(itemVersionId));
+}
+
 /** Guardrail input size per call; longer extracted text is checked in slices. */
 const SAFETY_SLICE_CHARS = 20_000;
 
@@ -78,6 +84,9 @@ const SAFETY_SLICE_CHARS = 20_000;
  * The content-safety check retrieved attachment chunks pass
  * (`protectRetrievedChunk`), applied to the PDF's extracted text before the PDF
  * itself goes to the model. With guardrails off it allows without loading text.
+ *
+ * Fork (CTA): with the file check on, a PDF with scanned pages is not attached.
+ * OCR misses handwriting, so its text passing says too little about the picture.
  */
 export function pdfContentSafetyCheck(
   sessionId: string,
@@ -86,9 +95,11 @@ export function pdfContentSafetyCheck(
       isEnabled(): boolean | Promise<boolean>;
     };
     loadText?: (itemVersionId: string) => Promise<string>;
+    isUncheckableScan?: (itemVersionId: string) => Promise<boolean>;
   } = {}
 ): (source: NexusAttachmentImageSource) => Promise<boolean> {
   return async (source) => {
+    if (await (deps.isUncheckableScan ?? isUncheckableScan)(source.itemVersionId)) return false;
     const safety = deps.safety ?? getContentSafetyService();
     if (!(await safety.isEnabled())) return true;
     const text = await (deps.loadText ?? loadItemVersionText)(source.itemVersionId);

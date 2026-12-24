@@ -104,6 +104,7 @@ function IdeaCard(props: {
             variant="ghost"
             size="sm"
             onClick={() => props.onVote(idea.id)}
+            title="Vote"
             className="flex items-center gap-1"
           >
             <IconThumbUp
@@ -116,6 +117,7 @@ function IdeaCard(props: {
             variant="ghost"
             size="sm"
             onClick={() => props.onOpenNotes(idea)}
+            title="Notes"
             className="flex items-center gap-1"
           >
             <IconNote size={16} /> {idea.notes}
@@ -126,6 +128,8 @@ function IdeaCard(props: {
             variant="ghost"
             size="icon"
             onClick={() => props.onOpenEdit(idea)}
+            aria-label="Edit idea"
+            title="Edit idea"
           >
             <IconEdit size={16} />
           </Button>
@@ -134,6 +138,8 @@ function IdeaCard(props: {
               variant="ghost"
               size="icon"
               onClick={() => props.onComplete(idea.id)}
+              aria-label="Mark as completed"
+              title="Mark as completed"
             >
               <IconCheck size={16} />
             </Button>
@@ -142,6 +148,8 @@ function IdeaCard(props: {
             variant="ghost"
             size="icon"
             onClick={() => props.onDelete(idea.id)}
+            aria-label="Delete idea"
+            title="Delete idea"
           >
             <IconTrash size={16} />
           </Button>

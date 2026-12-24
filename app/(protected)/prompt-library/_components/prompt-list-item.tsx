@@ -113,7 +113,7 @@ export function PromptListItem({ prompt, onDelete }: PromptListItemProps) {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" aria-label="Prompt actions" title="Prompt actions">
               <MoreVertical className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>

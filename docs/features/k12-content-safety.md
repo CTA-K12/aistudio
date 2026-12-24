@@ -62,9 +62,14 @@ check is not sent and not saved. The person sees why in the chat notice.
    goes through. The check fails open on timeout (3 s) or error, and takes
    about a second per new message.
 
+Files have their own check (`SAFETY_FILE_PII_BLOCK`), run by the content worker
+before a file's text is indexed. It uses the rules in step 1, except that contact
+lists are allowed. See "File check" in `docs/guides/cta-content-worker.md`.
+
 Admins turn each check on or off in **Admin → Settings → Content safety**
 (`lib/safety/safety-toggles.ts`). The switch is a settings row; until an admin
-saves one, the env var of the same name (`"true"`) is the default.
+saves one, the env var of the same name (`"true"`) is the default. The file check
+is on unless it is set to `"false"`.
 `SAFETY_STUDENT_ID_PATTERN` can also be a setting (category Content Safety).
 Settings are cached for up to five minutes per pod, so with several pods a
 change can take that long to reach all of them.

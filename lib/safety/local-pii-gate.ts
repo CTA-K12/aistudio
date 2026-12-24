@@ -146,15 +146,18 @@ export function findBlockingPersonalData(
   return [...found].sort();
 }
 
+/** What was found, in words: "a date of birth and a student ID number". */
+export function describePersonalData(kinds: BlockingPersonalDataKind[]): string {
+  const labels = kinds.map((kind) => KIND_LABELS[kind]);
+  return labels.length <= 1
+    ? labels.join("")
+    : `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+}
+
 /** The message shown to the person whose message was stopped. */
 export function personalDataBlockedMessage(kinds: BlockingPersonalDataKind[]): string {
-  const labels = kinds.map((kind) => KIND_LABELS[kind]);
-  const list =
-    labels.length <= 1
-      ? labels.join("")
-      : `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
   return (
-    `Not sent: this looks like it contains ${list}. ` +
+    `Not sent: this looks like it contains ${describePersonalData(kinds)}. ` +
     "AI Studio doesn't send personal identifiers to AI vendors. " +
     "Remove them or replace them with a placeholder such as [Student A], then send again."
   );

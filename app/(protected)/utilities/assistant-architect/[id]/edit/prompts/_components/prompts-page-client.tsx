@@ -115,6 +115,8 @@ function PromptNode({ data, id }: NodeProps) {
               size="icon"
               className="h-7 w-7"
               onClick={handleEdit}
+              aria-label={`Edit ${nodeData.name}`}
+              title={`Edit ${nodeData.name}`}
             >
               <Pencil className="h-4 w-4" />
             </Button>
@@ -123,6 +125,8 @@ function PromptNode({ data, id }: NodeProps) {
               size="icon"
               className="h-7 w-7"
               onClick={handleDelete}
+              aria-label={`Delete ${nodeData.name}`}
+              title={`Delete ${nodeData.name}`}
             >
               <Trash2 className="h-4 w-4" />
             </Button>

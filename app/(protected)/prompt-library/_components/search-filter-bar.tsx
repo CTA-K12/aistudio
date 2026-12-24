@@ -73,6 +73,8 @@ export function SearchFilterBar() {
                   {tag}
                   <button
                     onClick={() => removeTag(tag)}
+                    aria-label={`Remove tag ${tag}`}
+                    title={`Remove tag ${tag}`}
                     className="ml-1 hover:text-destructive"
                   >
                     <X className="h-3 w-3" />

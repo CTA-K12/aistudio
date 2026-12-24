@@ -1,7 +1,7 @@
 "use client"
 
-// Fork (MESD): on/off switches for the two input checks that run before a
-// message leaves for an AI vendor. See lib/safety/safety-toggles.ts.
+// Fork (MESD): on/off switches for the checks that run before a message or a
+// file's text leaves for an AI vendor. See lib/safety/safety-toggles.ts.
 
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
@@ -23,7 +23,7 @@ const CHECKS: ReadonlyArray<{
     toggle: "piiGate",
     label: "Personal-identifier check",
     description:
-      "Runs on our server before anything is sent. Stops Social Security numbers, " +
+      "Runs on our server before a message is sent. Stops Social Security numbers, " +
       "Oregon student IDs (SSID), labeled dates of birth, and lists of two or more " +
       "email addresses or phone numbers. Documents may contain lists of email " +
       "addresses and phone numbers; the other rules apply to them too.",
@@ -35,6 +35,17 @@ const CHECKS: ReadonlyArray<{
       "Sends the message to OpenAI's free moderation check after the identifier " +
       "check passes. Blocks sexual content involving minors, self-harm instructions " +
       "and violent wrongdoing; other flags are only logged. Adds about a second per message.",
+  },
+  {
+    toggle: "fileCheck",
+    label: "File check",
+    description:
+      "Runs on our server when a file, web page or text is added to a repository or " +
+      "attached, before its text goes to OpenAI for search. Refuses files with Social " +
+      "Security numbers, Oregon student IDs or labeled dates of birth, including in " +
+      "scanned pages. It can't read handwriting reliably or recognize people in photos, " +
+      "and pictures attached in a chat go to the chosen model without this check. " +
+      "Files added earlier aren't rechecked.",
   },
 ]
 
@@ -59,7 +70,7 @@ export function ContentSafetyCard({
       await onSave({
         key,
         value: String(enabled),
-        description: `${label}: "true" to run it on every message (Admin → Settings → Content safety).`,
+        description: `${label}: "true" to run it, "false" to turn it off (Admin → Settings → Content safety).`,
         category: SAFETY_SETTINGS_CATEGORY,
         isSecret: false,
       })
@@ -75,9 +86,9 @@ export function ContentSafetyCard({
       <CardHeader>
         <CardTitle>Content safety</CardTitle>
         <CardDescription>
-          Checks every message before it reaches an AI vendor. A stopped message is not
-          sent or saved, and the person sees why. Changes apply within a few seconds on
-          this server and up to five minutes on others.
+          Checks messages and files before their text reaches an AI vendor. A stopped
+          message is not sent or saved, and the person sees why. Changes to the message
+          checks can take up to five minutes to reach every server.
         </CardDescription>
       </CardHeader>
       <CardContent>

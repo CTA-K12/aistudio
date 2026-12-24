@@ -101,6 +101,7 @@ function AssistantCardComponent({ assistant, isHydrated = false }: AssistantCard
           isHovered || favorited ? "opacity-100" : "opacity-0"
         )}
         aria-label={favorited ? "Remove from favorites" : "Add to favorites"}
+        title={favorited ? "Remove from favorites" : "Add to favorites"}
         aria-pressed={favorited}
       >
         <Star

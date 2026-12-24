@@ -119,11 +119,14 @@ WORKDIR /app
 
 # Install curl for health checks and su-exec for user switching in entrypoint
 # su-exec is Alpine's lightweight alternative to gosu for switching users
+# Fork (CTA): Tesseract and Poppler read scanned pages in the content worker
+# (infra/cluster/content-worker/local-ocr.ts). About 40 MB.
 # apk refetches the package index from dl-cdn.alpinelinux.org on every run; a
 # transient mirror error makes every package look nonexistent. Retry before
 # failing the build (2026-09-22 deploy failure).
 RUN for i in 1 2 3 4 5; do \
-      apk add --no-cache curl su-exec && break; \
+      apk add --no-cache curl su-exec \
+        tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-osd poppler-utils && break; \
       [ "$i" = 5 ] && exit 1; \
       echo "apk add failed (attempt $i/5), retrying in 10s"; sleep 10; \
     done

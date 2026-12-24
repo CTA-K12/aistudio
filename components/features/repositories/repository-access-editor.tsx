@@ -234,6 +234,7 @@ function AccessEntries({
               onClick={() => onRevoke(entry)}
               disabled={saving}
               aria-label={`Revoke access for ${accessLabel(entry)}`}
+              title={`Revoke access for ${accessLabel(entry)}`}
             >
               <Trash2 className="h-4 w-4" />
             </Button>

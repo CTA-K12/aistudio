@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { ModelSelectorFormAdapter } from "@/components/features/model-selector/model-selector-form-adapter"
 import { ToolSelectionSection } from "@/components/features/assistant-architect/tool-selection-section"
+import { RepositoryBadges } from "@/components/features/assistant-architect/repository-badges"
 import { RepositoryBrowser } from "@/components/features/assistant-architect/repository-browser"
 import { RepositorySourcePicker } from "@/components/features/repositories/repository-source-picker"
 import { toast } from "sonner"
@@ -157,32 +158,6 @@ function TokenCountBadge({ tokens, maxTokens }: { tokens: number; maxTokens?: nu
   )
 }
 
-// Repository badge item component for proper callback handling
-function RepositoryBadgeItem({
-  id,
-  onRemove
-}: {
-  id: number
-  onRemove: (id: number) => void
-}) {
-  const handleRemove = useCallback(() => {
-    onRemove(id)
-  }, [id, onRemove])
-
-  return (
-    <Badge variant="secondary">
-      Repository {id}
-      <button
-        type="button"
-        onClick={handleRemove}
-        className="ml-1 text-xs hover:text-destructive"
-      >
-        ×
-      </button>
-    </Badge>
-  )
-}
-
 // Knowledge section component
 function KnowledgeSection({
   useExternalKnowledge,
@@ -276,17 +251,10 @@ function KnowledgeSection({
                 </span>
               )}
             </div>
-            {selectedRepositoryIds.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {selectedRepositoryIds.map(id => (
-                  <RepositoryBadgeItem
-                    key={id}
-                    id={id}
-                    onRemove={handleRemoveRepository}
-                  />
-                ))}
-              </div>
-            )}
+            <RepositoryBadges
+              repositoryIds={selectedRepositoryIds}
+              onRemove={handleRemoveRepository}
+            />
           </div>
 
           {/* System instructions remain prompt configuration, not source storage. */}

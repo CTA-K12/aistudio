@@ -48,6 +48,9 @@ interface SettingsTableProps {
   onDelete: (key: string) => void
 }
 
+const HIDE_LABEL = { "aria-label": "Hide value", title: "Hide value" }
+const SHOW_LABEL = { "aria-label": "Show value", title: "Show value" }
+
 function SettingValue({
   setting,
   visible,
@@ -80,6 +83,7 @@ function SettingValue({
             size="icon"
             onClick={onToggle}
             disabled={loading}
+            {...(visible ? HIDE_LABEL : SHOW_LABEL)}
           >
             {loading ? (
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -100,7 +104,7 @@ function SettingValue({
         </span>
       )}
       {hasValue && (
-        <Button variant="ghost" size="icon" onClick={onCopy}>
+        <Button variant="ghost" size="icon" onClick={onCopy} aria-label="Copy value" title="Copy value">
           <Copy className="h-4 w-4" />
         </Button>
       )}
@@ -151,7 +155,7 @@ function SettingRow({
       <TableCell>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" aria-label="Setting actions" title="Setting actions">
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>

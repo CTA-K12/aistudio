@@ -192,6 +192,7 @@ function InputFieldItem({ field, onEdit, onDelete }: InputFieldItemProps) {
           size="icon"
           onClick={handleEdit}
           aria-label={`Edit ${field.label || field.name}`}
+          title={`Edit ${field.label || field.name}`}
         >
           <Pencil className="h-4 w-4" />
         </Button>
@@ -200,6 +201,7 @@ function InputFieldItem({ field, onEdit, onDelete }: InputFieldItemProps) {
           size="icon"
           onClick={handleDelete}
           aria-label={`Delete ${field.label || field.name}`}
+          title={`Delete ${field.label || field.name}`}
         >
           <Trash2 className="h-4 w-4 text-destructive" />
         </Button>

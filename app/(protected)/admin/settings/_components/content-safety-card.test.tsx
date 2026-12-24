@@ -44,20 +44,20 @@ describe('ContentSafetyCard (fork)', () => {
     render(
       <ContentSafetyCard
         settings={[]}
-        defaults={{ piiGate: true, moderation: false }}
+        defaults={{ piiGate: true, moderation: false, fileCheck: true }}
         onSave={jest.fn()}
       />
     )
     expect(screen.getByLabelText('Personal-identifier check')).toBeChecked()
     expect(screen.getByLabelText('OpenAI moderation')).not.toBeChecked()
-    expect(screen.getAllByText(/default from environment/)).toHaveLength(2)
+    expect(screen.getAllByText(/default from environment/)).toHaveLength(3)
   })
 
   it('lets a saved row override the default', () => {
     render(
       <ContentSafetyCard
         settings={[row('SAFETY_PII_BLOCK', 'false')]}
-        defaults={{ piiGate: true, moderation: true }}
+        defaults={{ piiGate: true, moderation: true, fileCheck: true }}
         onSave={jest.fn()}
       />
     )
@@ -70,7 +70,7 @@ describe('ContentSafetyCard (fork)', () => {
     render(
       <ContentSafetyCard
         settings={[]}
-        defaults={{ piiGate: true, moderation: true }}
+        defaults={{ piiGate: true, moderation: true, fileCheck: true }}
         onSave={onSave}
       />
     )
@@ -85,5 +85,24 @@ describe('ContentSafetyCard (fork)', () => {
         })
       )
     )
+  })
+
+  it('turns the file check off on its own', async () => {
+    const onSave = jest.fn(async () => {})
+    render(
+      <ContentSafetyCard
+        settings={[]}
+        defaults={{ piiGate: true, moderation: true, fileCheck: true }}
+        onSave={onSave}
+      />
+    )
+    expect(screen.getByLabelText('File check')).toBeChecked()
+    fireEvent.click(screen.getByLabelText('File check'))
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ key: 'SAFETY_FILE_PII_BLOCK', value: 'false' })
+      )
+    )
+    expect(onSave).toHaveBeenCalledTimes(1)
   })
 })

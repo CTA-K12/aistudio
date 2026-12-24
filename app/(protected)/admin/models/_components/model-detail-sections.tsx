@@ -80,7 +80,7 @@ export function IdentityPanel({
                   disabled
                   className="bg-muted font-mono text-sm"
                 />
-                <Button variant="outline" size="icon" onClick={copyId}>
+                <Button variant="outline" size="icon" onClick={copyId} aria-label="Copy ID" title="Copy ID">
                   <IconCopy className="h-4 w-4" />
                 </Button>
               </div>
