@@ -8,7 +8,7 @@ Percona PostgreSQL 17 database (pg_tde) on `appdev-pg-test` (QA) or
 | | QA | Prod |
 |---|---|---|
 | URL | `https://aistudio-qa.apps.mesd.k12.or.us` | `https://aistudio.apps.mesd.k12.or.us` |
-| Database | `aistudio_qa` on appdev-pg-test | `aistudio_prod` on appdev-pg-prod |
+| Database | `aistudio_qa` on appdev-pg-test | `aistudio` on appdev-pg-prod |
 | Manifests | `.k8s/aistudio-qa-*` | `.k8s/aistudio-prod-*` |
 
 Every deploy after setup is one command: `./bin/deploy.sh qa` (or `prod`).
@@ -35,7 +35,7 @@ Every deploy after setup is one command: `./bin/deploy.sh qa` (or `prod`).
 ### 2. Database (DBA, as a superuser)
 
 ```sql
--- on appdev-pg-test (QA); same with aistudio_prod on appdev-pg-prod
+-- on appdev-pg-test (QA); in prod the role and database are both "aistudio", on appdev-pg-prod
 CREATE ROLE aistudio_qa LOGIN PASSWORD '...';          -- password into BitWarden
 CREATE DATABASE aistudio_qa OWNER aistudio_qa;          -- inherits pg_tde from template1
 \c aistudio_qa

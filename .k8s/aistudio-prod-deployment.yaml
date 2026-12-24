@@ -6,7 +6,7 @@
 #   - ConfigMap aistudio-prod-env     (from .k8s/aistudio-prod-env-configmap.yaml.dist)
 #   - Secret    aistudio-prod-secrets (from .k8s/aistudio-prod-secrets.yaml.dist)
 #   - Secret    aistudio-prod-vertex  (Vertex AI service-account key file)
-#   - Database aistudio_prod on appdev-pg-prod with pgvector + pg_trgm, migrated
+#   - Database aistudio on appdev-pg-prod with pgvector + pg_trgm, migrated
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -48,7 +48,7 @@ spec:
       terminationGracePeriodSeconds: 120
       containers:
       - name: aistudio-prod-web
-        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-prod:v0.1.0
+        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-prod:v1.0.6
         command: ["node", "voice-server.js"]
         securityContext:
           allowPrivilegeEscalation: false
@@ -146,7 +146,7 @@ spec:
       terminationGracePeriodSeconds: 300
       containers:
       - name: aistudio-prod-content-worker
-        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-prod:v0.1.0
+        image: appdev-registry.apps.cascadetech.org/appdev/aistudio-prod:v1.0.6
         command: ["node", "content-worker-bundle.cjs"]
         securityContext:
           allowPrivilegeEscalation: false
