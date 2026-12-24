@@ -70,6 +70,9 @@ File storage on the CTA cluster: an S3 bucket per environment in the AppDev AWS 
 #### [guides/cta-content-worker.md](./guides/cta-content-worker.md)
 Repository content processing on the CTA cluster: upstream's content Lambdas in a worker Deployment with a Postgres queue, settings, limits, and how to run it locally.
 
+#### [guides/cta-evaluator-guide.md](./guides/cta-evaluator-guide.md)
+One-page guide for the staff evaluating AI Studio in production: what to try, what to leave out, how to report problems.
+
 #### [guides/cta-aws-dependency-audit.md](./guides/cta-aws-dependency-audit.md)
 Which features need AWS on the CTA cluster, what users see, and the fix for each (audit of 2026-12-21).
 
