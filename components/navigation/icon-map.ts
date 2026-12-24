@@ -15,6 +15,9 @@ import {
   IconRobot,
   IconTools,
   IconCalendar,
+  IconFolder,
+  IconGitBranch,
+  IconGitCompare,
 } from '@tabler/icons-react';
 
 export const iconMap = {
@@ -33,7 +36,12 @@ export const iconMap = {
   IconUser,
   IconRobot,
   IconTools,
-  IconCalendar
+  IconCalendar,
+  // Stored by migrations 013, 015 and 057 (Repositories, Model Compare,
+  // Decision Capture).
+  IconFolder,
+  IconGitBranch,
+  IconGitCompare,
 };
 
 export type IconName = keyof typeof iconMap; 
